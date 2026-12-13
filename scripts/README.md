@@ -18,7 +18,8 @@ scripts/
 │   └── doc-last-updated-baseline.txt دَين last_updated (يتقلّص ولا يتوسع)
 ├── hooks/
 │   ├── pre-commit                    الأسرار · strict_types · Pint على المُدرَج
-│   └── post-commit                   تذكير «الالتزام والدفع حركة واحدة»
+│   ├── post-commit                   تذكير «الالتزام والدفع حركة واحدة»
+│   └── pre-push                      الأسرار في الشجرة المتعقَّبة · تذكيرٌ بالبوابة المحلية قبل الطلب
 ├── i18n/
 │   ├── i18n-check.cjs                GATE-I18N: تطابق المفاتيح · سقف النص الحرفي · جملة واحدة = مفتاح واحد
 │   ├── refresh-baseline.sh           إعادة كتابة سقف النص الحرفي من الكود الحالي (يتقلّص لا يتوسع)
@@ -62,6 +63,7 @@ scripts/
 | `decision-sweep.sh` | كل `OD/CFL/ED/GD` في حزمة موديول، مفرّقًا بين المحسوم في سجل القرارات والمحسوم في سطره والمفتوح فعلًا | `bash scripts/decision-sweep.sh <docs-dir> [--all]` |
 | `hooks/pre-commit` | الأسرار (لا يُتجاوَز) · `declare(strict_types=1)` · Pint على المُدرَج إن كانت الحاوية تعمل (`ps -q` لا `ps --status`) | يُثبَّت في `.git/hooks/` |
 | `hooks/post-commit` | يُنبّه إلى التزام غير مدفوع **ولا يدفع**: الدفع التلقائي يقع بلا قرارك ويسقط بانقطاع الشبكة | يُثبَّت في `.git/hooks/` |
+| `hooks/pre-push` | المستوى 2ب (`execution-instructions §9.5`): `secret-scan.sh --all` بثوانٍ وبلا قاعدة بيانات، ثم تذكيرٌ بالبوابة المحلية الكاملة لمسار التغيير قبل فتح طلبٍ إلى `main` | يُثبَّت في `.git/hooks/` |
 
 ---
 

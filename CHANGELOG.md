@@ -2,6 +2,27 @@
 
 All framework changes are recorded here. The framework obeys its own rules: a standard is never edited silently; every change carries a version and a reason.
 
+## 0.2.4 — 2026-12-13
+
+Local first, CI as the final gate — measured on the same second project a month after 0.2.3 (a 5.3-day window, 11,988 billed minutes). 0.2.3 was about how **one** run is spread; this release is about **how many** runs happen. **The saving comes from fewer runs, not shorter ones** — the run itself has grown, and its timeout was raised, not cut. No gate is dropped and no required check is filtered out.
+
+Where the minutes went before: re-checking the main branch after every merge **24%**, failed runs **18%**, runs cancelled by a newer push after they had already been billed **11%**, stacked pull requests **6%** — more than half of all minutes added no new verdict on code entering the main branch.
+
+**Governance**
+- `governance/execution-instructions.md` 0.2.3 — **new §9.5**: six levels from the edit to the release (edit · commit hook · full local gate for the change path · pre-push hook · CI on the merge candidate · nightly and manual on the main branch), and four binding standards. (1) The full local gate for the change path runs before a pull request to the main branch is opened. (2) Push once after green; no empty commit to re-run CI — a transient failure is re-run with `gh run rerun <id> --failed`. (3) The main branch is **not** re-checked after every merge: `push: main` is replaced by a full nightly run and a manual run before each release, **only with three conditions together** — strict required checks (so the merge commit's tree is the tree the pull request checked), a full (not thinned) nightly run, and its result read daily by run number; missing any one of them, the push trigger stays. (4) Stacked pull requests run no CI until retargeted to the main branch — and retargeting alone does not fire `pull_request` (`edited` is not a default type): a push or close-and-reopen does. §9.2 gains the `pre-push` row and CI "on pull requests, and nightly on main"; §14 gains the no-empty-commit rule.
+- `governance/PROJECT-CONSTITUTION.md` 1.3 — §6(5) lists the pre-push hook and the nightly run; **new principle 12**; three rows in the measured-lessons table.
+
+**Scripts**
+- New `scripts/hooks/pre-push` — level 2b: `secret-scan.sh --all` in seconds with no database, then a reminder to run the full local gate before opening a pull request. Not bypassable.
+
+**Profile**
+- `profiles/laravel-react/.github/workflows/ci.yml` — `push: main` replaced by `schedule` (02:17 UTC; minute 17 avoids the top-of-hour queue) with the three conditions written beside it and the instruction to restore the push trigger if any is missing; `FULL_SUITE` names `schedule` explicitly; the stacked-PR retarget behaviour is documented at the trigger.
+- `profiles/laravel-react/Makefile` — `make hooks` installs all three hooks.
+
+**Checklists** — `project-start.md`: the first green run on main is a manual dispatch, plus an item for the three hooks, the nightly schedule and who reads it; `phase-closure.md`: the green run on main is the latest nightly or a manual run on the current head.
+
+**Lessons** — new section **ي**: `L-060` (re-checking main after merge adds no verdict under strict protection — 24%), `L-061` (stacked PRs are checked twice, and retargeting alone fires nothing — 6%), `L-062` (failed and cancelled runs are the most expensive minutes — 29%), `L-063` (the timeout is re-measured: 30 → 60 minutes as the test gate reached ~1,350 s and the whole gate 26–29 minutes; a timeout fails the job and its verdict jobs with no failing check line).
+
 ## 0.2.3 — 2026-10-28
 
 CI efficiency, measured on the second project running this framework. Every change here is about **how often a thing is checked and how the work is spread** — not about what is checked. No gate is dropped, no required check is filtered out, and the deliberate-break rule (§9.3) is untouched.
