@@ -201,15 +201,18 @@ test-coverage: ## Run the test suite with code coverage
 # So: script is the source of truth, Makefile is a convenience alias, and the
 # GitHub Actions workflow calls the same script.
 
-# Both hooks, not just pre-commit. `post-commit` is what warns the moment a
-# commit exists unpushed. A hook that ships in scripts/hooks/ and is never
-# copied is a gate that does not exist.
-hooks: ## Install the Git hooks (pre-commit + post-commit)
+# All three hooks, not just pre-commit. `post-commit` is what warns the moment a
+# commit exists unpushed; `pre-push` scans for secrets before commits leave the
+# machine (execution-instructions §9.5). A hook that ships in scripts/hooks/ and
+# is never copied is a gate that does not exist.
+hooks: ## Install the Git hooks (pre-commit + post-commit + pre-push)
 	@cp scripts/hooks/pre-commit  .git/hooks/pre-commit
 	@cp scripts/hooks/post-commit .git/hooks/post-commit
-	@chmod +x .git/hooks/pre-commit .git/hooks/post-commit
+	@cp scripts/hooks/pre-push    .git/hooks/pre-push
+	@chmod +x .git/hooks/pre-commit .git/hooks/post-commit .git/hooks/pre-push
 	@echo "installed: .git/hooks/pre-commit"
 	@echo "installed: .git/hooks/post-commit"
+	@echo "installed: .git/hooks/pre-push"
 
 fmt: ## Fix code style (Pint)
 	$(DC_DEV) exec -T php sh -lc "cd /var/www/html && ./vendor/bin/pint"
