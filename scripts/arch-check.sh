@@ -28,10 +28,17 @@
 # يُرصد خرقًا لا صمتًا.
 #
 # الاستخدام:  bash scripts/arch-check.sh
-# الخروج:     0 = نظيف · 1 = خرق
+# الخروج:     0 = نظيف · 1 = خرق · 2 = بيئة لا تقدر على الفحص (bash < 4 · grep بلا -P)
+#
+# فحصٌ يعتمد على مجلد غائب (BACKEND_DIR/app · مجلد الموديولات · DOCS_DIR ·
+# MODULES_DOCS_DIR) يُعلَن N/A باسم المجلد الغائب، لا ✓ — غيابُ ما يُفحص ليس نجاحًا.
 # =============================================================================
 
 set -uo pipefail
+
+# `declare -A` (associative arrays) needs bash >= 4. macOS ships bash 3.2, where
+# the declarations below die and every check after them would run on empty maps.
+((BASH_VERSINFO[0] >= 4)) || { printf 'arch-check.sh: يحتاج bash >= 4 (الموجود %s)\n' "$BASH_VERSION" >&2; exit 2; }
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
@@ -40,9 +47,16 @@ cd "$ROOT" || exit 1
 . "$ROOT/scripts/config/shift.env" || exit 2
 
 BACKEND="$BACKEND_DIR"
-MODULES_PATH="$BACKEND/app/Modules"
+# Derived from MODULES_NAMESPACE (PSR-4: `App\` -> `app/`), never hard-coded:
+# a project that moves its modules namespace must not leave this gate scanning
+# an empty `app/Modules` and reporting green.
+MODULES_PATH="$BACKEND/$(printf '%s' "$MODULES_NAMESPACE" | sed -e 's|\\|/|g' -e 's|^App/|app/|' -e 's|^App$|app|')"
 FAILED=0
 CHECKS=0
+NA_COUNT=0
+# Set by requires_dir() for the current check; pass() then reports N/A instead
+# of a green tick. Reset by check() at the start of every check.
+NA_REASON=""
 
 red()    { printf '\033[31m%s\033[0m\n' "$1"; }
 green()  { printf '\033[32m%s\033[0m\n' "$1"; }
@@ -56,10 +70,28 @@ fail() {
     FAILED=$((FAILED + 1))
 }
 
-pass() { green "  ✓ $1"; }
-na()   { yellow "  —  $1 — N/A مُعلَنة"; }
+na()   { yellow "  —  $1 — N/A مُعلَنة"; NA_COUNT=$((NA_COUNT + 1)); }
+# A check whose input directory is missing found nothing because there was
+# nothing to look at: that is N/A, not a pass (the vacuous green this replaces).
+pass() {
+    if [ -n "$NA_REASON" ]; then na "${1%% — *} — $NA_REASON"; else green "  ✓ $1"; fi
+}
 
-check() { CHECKS=$((CHECKS + 1)); }
+check() { CHECKS=$((CHECKS + 1)); NA_REASON=""; }
+# requires_dir DIR... — mark the current check N/A if any DIR is missing.
+requires_dir() {
+    local d
+    for d in "$@"; do
+        [ -d "$d" ] || { NA_REASON="مجلد غائب: $d"; return 0; }
+    done
+}
+
+# RS-017 and API-005 need PCRE lookarounds (`grep -P`). BSD/macOS grep has no
+# -P: without this probe both checks would swallow grep's error and pass.
+if ! grep -qP 'a(?!x)v' <<<'av1' 2>/dev/null; then
+    red "  ✗ grep لا يدعم -P (PCRE) — RS-017 وAPI-005 لا تُفحصان بدونه. ثبّت GNU grep (ggrep) واجعله أولًا في PATH."
+    exit 2
+fi
 
 # ── خريطة الموديولات — من modules.tsv لا من هذا الملف (RS-012) ──────────────
 # مجلد الموديول اسمه **كامل** لا مختصر (RS-012)، بينما بادئة الجدول (DMOD-002)
@@ -105,6 +137,7 @@ echo "────────────────────────�
 # الاستثناء الوحيد: هجرات إطار العمل نفسه (jobs · cache · sessions) التي
 # تُنشَأ ببادئة FRAMEWORK_MIGRATION_PREFIX ولا يملكها موديول.
 check
+requires_dir "$BACKEND/app"
 STRAY=$(find "$BACKEND/database/migrations" -name "*.php" 2>/dev/null \
         | grep -v "$FRAMEWORK_MIGRATION_PREFIX" || true)
 if [ -n "$STRAY" ]; then
@@ -116,6 +149,7 @@ fi
 
 # ── RS-016 — لا تعريف مسار مركزي ─────────────────────────────────────────────
 check
+requires_dir "$BACKEND/app"
 if [ -f "$BACKEND/routes/api.php" ]; then
     # `grep -c` exits 1 on zero matches, and `|| echo 0` used to append a
     # second zero. The value became a two-line "0" and "0", the `-gt` test
@@ -138,6 +172,7 @@ fi
 # اسم المجلد = اسم مجلد التوثيق بصيغة PascalCase. مجلد خارج الخريطة إما مختصر
 # وإما موديول غير مسجَّل — وكلاهما يُبطل اشتقاق البادئة في RS-021/022.
 check
+requires_dir "$MODULES_PATH"
 UNKNOWN_DIRS=""
 for d in $(find "$MODULES_PATH" -mindepth 1 -maxdepth 1 -type d 2>/dev/null); do
     NAME=$(basename "$d")
@@ -158,7 +193,8 @@ fi
 # هذا يفحص ما تدّعيه القاعدة حقًا: FK أو JOIN إلى جدول لا يُنشئه هذا الموديول
 # هو عبورٌ للحدود. الكود يأتي من الخريطة لا من اسم المجلد.
 check
-FK_BAD=""; JOIN_BAD=""; PREFIX_BAD=""
+requires_dir "$MODULES_PATH"
+FK_BAD=""; JOIN_BAD=""; PREFIX_BAD=""; FK_WARN=""
 for d in $(find "$MODULES_PATH" -mindepth 1 -maxdepth 1 -type d 2>/dev/null); do
     MOD=$(basename "$d"); LOWER=$(module_code "$MOD")
     [ -z "$LOWER" ] && continue   # مجلد غير مسجَّل — ترصده RS-012 أعلاه
@@ -190,19 +226,42 @@ for d in $(find "$MODULES_PATH" -mindepth 1 -maxdepth 1 -type d 2>/dev/null); do
     # grep omits the filename when handed a single file, which would break the
     # split for a module holding one migration. `xargs -r` keeps grep off stdin
     # when a module has none.
+    # Both quote styles, and both FK spellings: `constrained('t')` and
+    # `->references('id')->on('t')` (the `->on(` form is read in migrations only,
+    # where it can only be an FK target).
     while IFS= read -r hit; do
         [ -z "$hit" ] && continue
         FK_FILE="${hit%%:*}"
-        FK_T=$(printf '%s' "${hit#*:}" | sed -E "s/constrained\('//;s/'$//")
+        FK_T=$(printf '%s' "${hit#*:}" | sed -E "s/^(constrained|->on)\([[:space:]]*['\"]//;s/['\"]$//")
         case "$OWNED" in *" $FK_T "*) ;; *) FK_BAD="$FK_BAD\n      $FK_FILE → $FK_T" ;; esac
     done < <(find "$d" -path "*/Migrations/*.php" -print0 2>/dev/null \
-             | xargs -0 -r grep -HoE "constrained\('[a-z0-9_]+'" 2>/dev/null)
+             | xargs -0 -r grep -HoE "(constrained|->on)\([[:space:]]*['\"][a-z0-9_]+['\"]" 2>/dev/null)
+
+    # Argument-less `constrained()`: Laravel guesses the table from the column
+    # (`user_id` -> `users`) with an English pluralizer this script cannot
+    # reproduce reliably. Not failed (a guess would be a false red or a false
+    # green), but never silent either: listed below for manual review unless the
+    # naive guess `<column minus _id>s` is a table this module owns.
+    while IFS= read -r hit; do
+        [ -z "$hit" ] && continue
+        COL=$(printf '%s' "$hit" | sed -nE "s/.*foreignId(For)?\([[:space:]]*['\"]([a-z0-9_]+)['\"].*/\2/p")
+        if [ -n "$COL" ]; then
+            case "$OWNED" in *" ${COL%_id}s "*) continue ;; esac
+        fi
+        FK_WARN="$FK_WARN\n      ${hit%%:*}:$(printf '%s' "${hit#*:}" | cut -d: -f1)"
+    done < <(find "$d" -path "*/Migrations/*.php" -print0 2>/dev/null \
+             | xargs -0 -r grep -HnE "constrained\([[:space:]]*\)" 2>/dev/null)
 
     # RS-021 — JOIN إلى جدول لا يملكه الموديول
-    for t_line in $(grep -rnoE "\->join\('[a-z0-9_]+'" "$d" --include=*.php 2>/dev/null); do
-        T=$(echo "$t_line" | sed -E "s/.*->join\('//;s/'$//")
+    # join / leftJoin / rightJoin / crossJoin, either quote style, with an
+    # optional ` as alias`. A while-read loop, not `for x in $(grep ...)`, which
+    # split every hit on whitespace.
+    while IFS= read -r t_line; do
+        [ -z "$t_line" ] && continue
+        T=$(printf '%s' "$t_line" | sed -E "s/.*->(join|leftJoin|rightJoin|crossJoin)\([[:space:]]*['\"]([a-z0-9_]+).*/\2/")
         case "$OWNED" in *" $T "*) ;; *) JOIN_BAD="$JOIN_BAD\n      $t_line" ;; esac
-    done
+    done < <(grep -rnoE -e "->(join|leftJoin|rightJoin|crossJoin)\([[:space:]]*['\"][a-z0-9_]+([[:space:]]+as[[:space:]]+[a-z0-9_]+)?['\"]" \
+                 "$d" --include=*.php 2>/dev/null)
 done
 if [ -n "$PREFIX_BAD$FK_BAD$JOIN_BAD" ]; then
     [ -n "$PREFIX_BAD" ] && { fail "RS-013 — بادئة جدول لا تطابق كود موديوله"; printf "$PREFIX_BAD\n"; }
@@ -213,6 +272,10 @@ if [ -n "$PREFIX_BAD$FK_BAD$JOIN_BAD" ]; then
 else
     pass "RS-013 · RS-021 · RS-022 — ملكية الجداول سليمة"
 fi
+if [ -n "$FK_WARN" ]; then
+    yellow "  ⚠ RS-022 — constrained() بلا اسم جدول: الجدول يخمّنه Laravel من اسم العمود — راجِعه يدويًا (لا يُفشل البوابة):"
+    printf "$FK_WARN\n"
+fi
 
 # ── RS-020 / RS-023 — لا استيراد مباشر من موديول آخر ────────────────────────
 # الطريق الوحيد بين الموديولات هو SHARED_CONTRACTS_NS. Deptrac هو الفارض الأول
@@ -220,6 +283,7 @@ fi
 # قائمة قبل تكوين Deptrac وبعده: سطرُ `use <MODULES_NAMESPACE>\<آخر>\…` داخل
 # مجلد موديول غير مجلد <آخر> خرقٌ ولو مرّ محلّل الأصناف.
 check
+requires_dir "$MODULES_PATH"
 NS_RE="$(printf '%s' "$MODULES_NAMESPACE" | sed 's/\\/\\\\/g')"
 XMOD=""
 for d in $(find "$MODULES_PATH" -mindepth 1 -maxdepth 1 -type d 2>/dev/null); do
@@ -239,9 +303,18 @@ fi
 
 # ── RS-017 — إصدار المسار ───────────────────────────────────────────────────
 check
-UNVERSIONED=$(grep -rnE "['\"]/?api/(?!v[0-9])" "$MODULES_PATH" --include=*.php -P 2>/dev/null \
-              | grep -v "api/v[0-9]" || true)
-if [ -n "$UNVERSIONED" ]; then
+requires_dir "$MODULES_PATH"
+# PCRE only (`-P`): combined with `-E` GNU grep exits 2 with "conflicting
+# matchers", and that error used to be swallowed - the check could never fail.
+# grep's rc > 1 is now a failure in its own right, never an empty result.
+UNVERSIONED=""; RS017_RC=0
+if [ -z "$NA_REASON" ]; then
+    UNVERSIONED=$(grep -rnP "['\"]/?api/(?!v[0-9])" "$MODULES_PATH" --include=*.php); RS017_RC=$?
+    UNVERSIONED=$(printf '%s\n' "$UNVERSIONED" | grep -v "api/v[0-9]" | grep -v '^$' || true)
+fi
+if [ "$RS017_RC" -gt 1 ]; then
+    fail "RS-017 — تعذّر الفحص: grep خرج بـ$RS017_RC" "خطأ الأداة لا يُقرأ نجاحًا"
+elif [ -n "$UNVERSIONED" ]; then
     fail "RS-017 — مسار API بلا إصدار" "$UNVERSIONED"
 else
     pass "RS-017 — كل المسارات مُصدَّرة"
@@ -260,6 +333,7 @@ fi
 # المنتج. بوابةٌ تفشل على ملفات لا تملك حق إصلاحها بوابةٌ ستُعطَّل — والتعطيل
 # أسوأ من الاستثناء المُعلن.
 check
+requires_dir "$MODULES_DOCS_DIR"
 # ── لماذا اللحاق الخلفي `(?<![A-Za-z0-9_])` ───────────────────────
 # القاعدة تخصّ **مسار API مطلقًا** يبدأ بـ`/api/`. وبدون هذا القيد يلتقط النمطُ
 # **مسارَ ملفٍّ** فيه المقطع نفسه — `shared/api/client.ts` — فيُعلَن خرقًا وهو
@@ -269,14 +343,22 @@ check
 # اقتباس مرصودٌ كما كان — مُثبتًا بخرقٍ متعمَّد.
 # One grep over the whole list instead of one per file. `-l` is enough: the
 # gate reports the offending file, not the position of the match.
-DOC_BAD=$(find "$MODULES_DOCS_DIR" -name "*.md" -not -path "*/screens/*" \
-    -not -name "requirements.md"     -not -name "business-rules.md" \
-    -not -name "user-flows.md"       -not -name "screen-inventory.md" \
-    -not -name "permission-matrix.md" -not -name "module-readiness-review.md" \
-    -print0 2>/dev/null \
-    | xargs -0 -r grep -lP "(?<![A-Za-z0-9_])/api/(?!v[0-9]+/)[a-zA-Z0-9]" 2>/dev/null \
-    | sort | sed 's/^/      /')
-if [ -n "$DOC_BAD" ]; then
+# grep's "no match" (rc 1) is normal per batch; an error (rc > 1) is turned into
+# exit 255 so xargs stops and the pipeline reports it - never a silent pass.
+DOC_BAD=""; API005_RC=0
+if [ -z "$NA_REASON" ]; then
+    DOC_BAD=$(find "$MODULES_DOCS_DIR" -name "*.md" -not -path "*/screens/*" \
+        -not -name "requirements.md"     -not -name "business-rules.md" \
+        -not -name "user-flows.md"       -not -name "screen-inventory.md" \
+        -not -name "permission-matrix.md" -not -name "module-readiness-review.md" \
+        -print0 \
+        | xargs -0 -r sh -c 'grep -lP "$0" "$@"; r=$?; [ "$r" -le 1 ] || exit 255' \
+            "(?<![A-Za-z0-9_])/api/(?!v[0-9]+/)[a-zA-Z0-9]" \
+        | sort | sed 's/^/      /'); API005_RC=$?
+fi
+if [ "$API005_RC" -ne 0 ]; then
+    fail "API-005 — تعذّر الفحص: find/grep خرج بـ$API005_RC" "خطأ الأداة لا يُقرأ نجاحًا"
+elif [ -n "$DOC_BAD" ]; then
     fail "API-005 — مسار بلا إصدار في وثيقة هندسية"
     printf '%s\n' "$DOC_BAD"
     printf '      الصيغة المعتمدة: /api/v{N}/{module-code}/{resource-plural}\n'
@@ -286,6 +368,7 @@ fi
 
 # ── CS-010 — declare(strict_types=1) ────────────────────────────────────────
 check
+requires_dir "$BACKEND/app"
 # One awk call instead of head+grep per file: the cost of the loop was process
 # creation, not checking (tens of seconds against under one). The semantics
 # are preserved exactly: `FNR > 5` keeps the check inside the first five lines
@@ -308,7 +391,13 @@ fi
 # ── CS-027 — env() خارج config/ ─────────────────────────────────────────────
 # env() تعيد null عند تخزين الإعداد مؤقتًا في الإنتاج — العطب يظهر بعد النشر لا قبله.
 check
-ENV_CALLS=$(grep -rn "env(" "$BACKEND/app" --include=*.php 2>/dev/null | grep -v "//" || true)
+requires_dir "$BACKEND/app"
+# A call is `env(` not preceded by an identifier char, `->`, `::` or `$`, so
+# getenv(), $this->env() and Foo::env() are not it. Only lines that START as a
+# comment are dropped: the old `grep -v "//"` also hid a real call on any line
+# holding a URL.
+ENV_CALLS=$(grep -rnE '(^|[^A-Za-z0-9_>:$])env\(' "$BACKEND/app" --include=*.php 2>/dev/null \
+            | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(//|\*|#)' || true)
 if [ -n "$ENV_CALLS" ]; then
     fail "CS-027 — استدعاء env() خارج config/" "$ENV_CALLS" \
          "استخدم config() — env() تعيد null بعد config:cache"
@@ -318,7 +407,10 @@ fi
 
 # ── CS-021 — float في سياق مالي ─────────────────────────────────────────────
 check
-FLOATS=$(grep -rniE "\(float\)|floatval|: *float" "$MODULES_PATH" --include=*.php 2>/dev/null \
+requires_dir "$MODULES_PATH"
+# Casts, floatval, return types (`: float` / `: ?float`) and - missed before -
+# typed parameters and properties (`float $x`, `?float $x`).
+FLOATS=$(grep -rniE '(\(float\)|floatval|\??\bfloat[[:space:]]+\$|:[[:space:]]*\??float\b)' "$MODULES_PATH" --include=*.php 2>/dev/null \
          | grep -viE "${FLOAT_ALLOWLIST_REGEX:-^\$}" || true)
 if [ -n "$FLOATS" ]; then
     fail "CS-021 — float في سياق قد يكون ماليًا" "$FLOATS" \
@@ -337,6 +429,7 @@ fi
 # Row pattern is exactly the measurement's: "| X.Y | 20YY-..." (plain, no
 # bold) - widening it re-baselines the debt and needs a decision too.
 check
+requires_dir "$DOCS_DIR"
 DOC_VER_BASELINE="$(read_baseline "$DOC_VERSION_BASELINE_FILE")"
 DOC_VER_BASE_N=$(printf '%s\n' "$DOC_VER_BASELINE" | grep -c . || true)
 
@@ -448,6 +541,7 @@ fi
 # place" leaves last_updated behind. Debt pinned in
 # DOC_LAST_UPDATED_BASELINE_FILE, shrink-only like (a).
 check
+requires_dir "$DOCS_DIR"
 CFL58_BASELINE="$(read_baseline "$DOC_LAST_UPDATED_BASELINE_FILE")"
 CFL58_BASE_N=$(printf '%s\n' "$CFL58_BASELINE" | grep -c . || true)
 
@@ -630,6 +724,7 @@ fi
 # without stamping — one commit later than ideal, and stated here rather than
 # overclaimed.
 check
+requires_dir "$DOCS_DIR"
 COMMITTED_PLACEHOLDERS=$(git grep -l "$STAMP_PLACEHOLDER" HEAD -- "$DOCS_DIR/" 2>/dev/null | sed 's|^HEAD:||' | sort)
 if [ -n "$COMMITTED_PLACEHOLDERS" ]; then
     fail "DoD-SL-08 — علامة نائبة غير مستبدَلة في HEAD" "$COMMITTED_PLACEHOLDERS" \
@@ -643,6 +738,10 @@ if [ "$FAILED" -gt 0 ]; then
     red "فشل $FAILED من $CHECKS فحصًا"
     exit 1
 fi
-green "اجتاز $CHECKS فحصًا"
+if [ "$NA_COUNT" -gt 0 ]; then
+    green "اجتاز $CHECKS فحصًا — منها $NA_COUNT N/A مُعلَنة (لم تُفحص)"
+else
+    green "اجتاز $CHECKS فحصًا"
+fi
 echo
 exit 0

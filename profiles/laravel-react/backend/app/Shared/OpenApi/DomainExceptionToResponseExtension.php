@@ -40,9 +40,11 @@ use Dedoc\Scramble\Support\Type\Type;
  * asked instead.
  *
  * ── The body shape is the one ECS actually emits ─────────────────────────
- * Taken from `ApiExceptionRenderer`: an `error` object with `code`,
- * `message`, and optional `details`. A schema invented here would document a
- * response the platform does not send, which is worse than documenting none.
+ * Taken from `ApiResponse::error` (ECS-003 / ECS-004): `success: false` and
+ * an `error` object with `code`, `type` (the category, as an enum), `message`,
+ * `trace_id`, and an optional `details` ARRAY of `{field?, code, message}`
+ * (ECS-005). A schema invented here would document a response the platform
+ * does not send, which is worse than documenting none.
  *
  * Registered in `config/scramble.php` under `extensions`.
  */
@@ -65,18 +67,32 @@ final class DomainExceptionToResponseExtension extends ExceptionToResponseExtens
             return null;
         }
 
+        $detail = (new OpenApiTypes\ObjectType)
+            ->addProperty('field', (new OpenApiTypes\StringType)
+                ->setDescription('الحقل المعنيّ — يغيب حين لا يخصّ التفصيلُ حقلًا.'))
+            ->addProperty('code', new OpenApiTypes\StringType)
+            ->addProperty('message', new OpenApiTypes\StringType)
+            ->setRequired(['code', 'message']);
+
         $error = (new OpenApiTypes\ObjectType)
             ->addProperty('code', (new OpenApiTypes\StringType)
                 ->setDescription('كود الخطأ وفق `ECS-006` — مثال: `ERR-XXX-BIZ-002`.'))
+            ->addProperty('type', (new OpenApiTypes\StringType)
+                ->enum([$category->value])
+                ->setDescription('فئة الخطأ — `ECS-001`.'))
             ->addProperty('message', (new OpenApiTypes\StringType)
                 ->setDescription('رسالة موجَّهة للمستخدم.'))
-            ->addProperty('details', (new OpenApiTypes\ObjectType)
-                ->setDescription('تفصيل اختياري — حقول التحقق مثلًا.'))
-            ->setRequired(['code', 'message']);
+            ->addProperty('details', (new OpenApiTypes\ArrayType)
+                ->setItems($detail)
+                ->setDescription('تفصيل اختياري — `ECS-005`: مدخل لكل حقل فاشل.'))
+            ->addProperty('trace_id', (new OpenApiTypes\StringType)
+                ->setDescription('معرّف التتبّع — يطابق ترويسة `X-Trace-Id` (`API-021`).'))
+            ->setRequired(['code', 'type', 'message', 'trace_id']);
 
         $body = (new OpenApiTypes\ObjectType)
+            ->addProperty('success', (new OpenApiTypes\BooleanType)->enum([false]))
             ->addProperty('error', $error)
-            ->setRequired(['error']);
+            ->setRequired(['success', 'error']);
 
         return Response::make($category->defaultHttpStatus())
             ->setDescription($category->value)

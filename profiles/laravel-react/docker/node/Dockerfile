@@ -159,8 +159,14 @@ COPY frontend/package.json frontend/package-lock.json ./
 # ARE devDependencies. Without it `npm run build` died with `sh: tsc: not
 # found` (exit 127) on the first real build. Nothing installed here ships: the
 # `web` image copies only /app/dist.
+#
+# The cache mount only helps if npm writes INTO it: the base stage sets
+# NPM_CONFIG_CACHE=/home/<user>/.npm, so with the mount at /root/.npm npm
+# ignored it and every build downloaded the whole tree again (Shift SDF 0.2.5).
+# This stage runs as root, so the cache path is pointed at the mount for this
+# one command instead.
 RUN --mount=type=cache,target=/root/.npm \
-    npm ci --include=dev --no-audit --no-fund
+    NPM_CONFIG_CACHE=/root/.npm npm ci --include=dev --no-audit --no-fund
 
 COPY frontend/ ./
 

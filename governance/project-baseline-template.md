@@ -2,7 +2,7 @@
 document_type: Framework Template for the baseline
 framework: Shift SDF
 file: governance/project-baseline-template.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/PROJECT-BASELINE.md
 language: ar
@@ -113,7 +113,7 @@ generalization: reviewed
 
 ### 4.1 وثائق المنتج والتحليل (Phase 0)
 
-> **الوثائق المتوقعة في هذا الجدول:** `module-registry.md` · `brd.md` · `project-decisions.md` وفهارسه المشتقة (index · by-status · engineering-impact · open-worklist · supersession-map · reading-guide) · `glossary.md` · `business-rules-global.md` · `identifier-alias-map.md` · وثائق الموديولات في `docs/01-modules/*/` · ملفات تعليمات الوكيل الثلاثة (`CLAUDE.md` · `CLAUDE-ENGINEERING.md` · `CLAUDE-PHASE0.md`) · `architecture.md` · ADR الحزمة التقنية · `adr/README.md` · معايير Wave 1 (`engineering-principles` · `domain-modeling-standard` · `data-modeling-standard` · `error-contract-standard` · `api-design-standard` · `authentication-standard` · `authorization-standard` · `security-architecture` · `file-media-contract-standard` · `notification-contract-standard` · `audit-logging-standard` · `data-dictionary` · `testing-strategy` · `event-contract-standard`) · أساس التنفيذ Wave 2 (`repository-structure.md` · `coding-standards.md` · `automation-strategy.md`).
+> **الوثائق المتوقعة في هذا الجدول:** `module-registry.md` · `brd.md` · `project-decisions.md` وفهارسه المشتقة (index · by-status · engineering-impact · open-worklist · supersession-map · reading-guide) · `glossary.md` · `business-rules-global.md` · `identifier-alias-map.md` · وثائق الموديولات في `docs/01-modules/*/` · ملفات تعليمات الوكيل الثلاثة (`CLAUDE.md` · `CLAUDE-ENGINEERING.md` · `CLAUDE-PHASE0.md`) · `architecture.md` · ADR الحزمة التقنية · `adr/README.md` · طبقة المعايير 1 — المعايير العالمية، تُكتب في موجة الهندسة Wave 1 (`engineering-principles` · `domain-modeling-standard` · `data-modeling-standard` · `error-contract-standard` · `api-design-standard` · `authentication-standard` · `authorization-standard` · `security-architecture` · `file-media-contract-standard` · `notification-contract-standard` · `audit-logging-standard` · `data-dictionary` · `testing-strategy` · `event-contract-standard`) · طبقة المعايير 2 — أساس التنفيذ (`repository-structure.md` · `coding-standards.md` · `automation-strategy.md`). و«Wave N» في هذا الملف هي موجات المرحلة الهندسية (`CLAUDE-ENGINEERING.md` §6) وحدها.
 
 | الوثيقة | الحالة | الإصدار | المسار |
 |---|---|---|---|
@@ -177,7 +177,7 @@ generalization: reviewed
 
 **الإجمالي:** {{N}} موديولًا — التوثيق {{N}}% معتمد.
 
-> **موقع الوثائق:** الموديولات الوظيفية في `docs/01-modules/`، أما موديول البنية السحابية فوثائقه في `docs/03-development/cloud-devops/` لطبيعته التقنية غير الوظيفية.
+> **موقع الوثائق:** حزمة كل موديول — وظيفيًا كان أو مشتركًا، ومنه موديول البنية السحابية — في مجلده `docs/01-modules/<module-name>/` (`CLAUDE-ENGINEERING.md` §5.1). أما **وثائق السحابة والبيئات** العابرة (موجة الهندسة Wave 2: `cloud-architecture` · `environment-strategy` · `observability-standard` · `backup-recovery-standard`) ففي `docs/03-development/cloud-devops/`.
 
 ---
 
@@ -198,13 +198,14 @@ generalization: reviewed
 
 ### 7B.2 حالة الجاهزية
 
-> **المفردات المعتمدة:** `APPROVED` / `DEVELOPMENT READY` · `CONDITIONALLY_APPROVED` (شروط تكاملية فقط — لا قرار مالي ولا قانوني مفتوح) · `CONDITIONALLY_READY` (تنتظر عقود المصادر أو شروطًا خارجية على موديولات مالكة) · `NOT STARTED`. ولا يبدأ تنفيذ موديول إلا إذا سمحت حالته (`CLAUDE.md §1`).
+> **المفردات المعتمدة** (`templates/quality-gates/README.md` §4): نتيجة الجاهزية `DEVELOPMENT READY` (بحكم `STATUS = APPROVED`) · `CONDITIONALLY READY` (بحكم `STATUS = CONDITIONAL_REVIEW` وخطة معتمدة من المالك)، ويُذكر نوع شرطه: **تكاملي** (لا قرار مالي ولا قانوني مفتوح) أو **خارجي** (ينتظر عقود المصادر أو شروطًا على موديولات مالكة) · `NOT READY` (`BLOCKED` أو `NEEDS_REVISION`) · `NOT STARTED`. ولا يبدأ تنفيذ موديول إلا إذا سمحت حالته (`CLAUDE.md §1`).
 
 | الحالة | العدد | الموديولات |
 |---|---|---|
-| `APPROVED` / `DEVELOPMENT READY` | {{N}} | {{الأكواد}} |
-| `CONDITIONALLY_APPROVED` | {{N}} | {{الأكواد — وطبيعة الشروط}} |
-| `CONDITIONALLY_READY` | {{N}} | {{الأكواد — وما تنتظره}} |
+| `DEVELOPMENT READY` | {{N}} | {{الأكواد}} |
+| `CONDITIONALLY READY` — شرط تكاملي | {{N}} | {{الأكواد — وطبيعة الشروط}} |
+| `CONDITIONALLY READY` — شرط خارجي | {{N}} | {{الأكواد — وما تنتظره}} |
+| `NOT READY` | {{N}} | {{الأكواد — والحكم}} |
 | `NOT STARTED` | {{N}} | {{الأكواد}} |
 
 ### 7B.3 ما تحمله الحزم من بنود مفتوحة
@@ -474,7 +475,7 @@ generalization: reviewed
 
 | ID | الخطورة | الوصف |
 |---|---|---|
-| `{{FINDING-ID}}` | {{Critical / High / Low}} — {{مفتوح / مُغلق بتاريخ}} | {{العطب الحقيقي · ما رُفض · الإثبات}} |
+| `{{FS-AUD-###}}` | {{Critical / High / Low}} — {{مفتوح / مُغلق بتاريخ}} | {{العطب الحقيقي · ما رُفض · الإثبات}} |
 
 ---
 
@@ -490,19 +491,18 @@ generalization: reviewed
 
 ## 11. Source of Truth
 
-ترتيب الأولوية عند وجود أي تعارض:
+ترتيب الأولوية عند وجود أي تعارض — **هو ترتيب الدستور §3 نفسه** بمسارات هذا المشروع، وهذا القسم هو السلّم الوحيد المُثبَّت فيه؛ ملفات التعليمات (`CLAUDE.md` · `CLAUDE-ENGINEERING.md` · `CLAUDE-PHASE0.md`) تُحيل إليه ولا تكتب ترتيبًا مختلفًا:
 
-1. **تعليمات مالك المنتج الحالية** — القرارات الصادرة في الجلسة النشطة
-2. **project-decisions.md** — سجل القرارات المعتمدة
-3. **brd.md** — وثيقة متطلبات الأعمال
-4. **الأسئلة والإجابات المعتمدة** — مدمجة في brd.md و project-decisions.md
-5. **module-registry.md** — سجل الموديولات والحالة
-6. **وثائق الموديولات** — requirements / business-rules / user-flows / screen-inventory / permission-matrix / screens
-7. **identifier-alias-map.md** — جدول تكافؤ المعرّفات
-8. **خريطة تنقل الإدارة (`APPROVED`)** — حاكمة لبوابة الإدارة، وتَجُبّ القسم الإداري من الخريطة العامة ما دامت الأخيرة `DRAFT`
-9. **architecture.md (Approved)** — خط الأساس المعماري — والـADR بنصّه الكامل في `docs/03-development/adr/`
-10. **Implementation Proposal & Roadmap** — مرجع تقني، لا يغير BRD تلقائياً
-11. **العقد** — لتأكيد النطاق التعاقدي والمراحل فقط
+1. **قرارات مالك المنتج المعتمدة** — `docs/00-product/project-decisions.md` (والأسئلة والإجابات المعتمدة مدمجة فيه). وتعليمة المالك الصريحة في الجلسة النشطة تحكم في نطاقها وتُسجَّل فيه قرارًا
+2. **وثائق المنتج** — `brd.md` · `glossary.md` · `business-rules-global.md` · `module-registry.md` · `identifier-alias-map.md` · وثائق تحليل الموديولات (requirements / business-rules / user-flows / screen-inventory / permission-matrix / screens) · `docs/02-design/design-system.md` · خرائط التنقل وسجلّا المسارات — **وخريطة تنقل الإدارة (`APPROVED`)** حاكمة لبوابة الإدارة، وتَجُبّ القسم الإداري من الخريطة العامة ما دامت الأخيرة `DRAFT`
+3. **المعايير الهندسية** — `docs/03-development/*.md` (المبادئ · النمذجة · الأخطاء · API · المصادقة · التفويض · الأحداث · الوسائط · الإشعارات · التدقيق · قاموس البيانات · الاختبار · `repository-structure.md` · `coding-standards.md` · `automation-strategy.md`)
+4. **المعمارية** — `docs/03-development/architecture.md` (Approved) والـADR بنصّه الكامل في `docs/03-development/adr/`
+5. **الحزمة الهندسية للموديول** — `docs/01-modules/<module-name>/` : `data-model.md` · `api-contracts.md` · `user-stories.md` · `test-scenarios.md` · `traceability-matrix.md` — **العقد الذي يُنفَّذ**
+6. **النماذج الثابتة (HTML)** — `admin-ui/` · `docs/02-design/client-app/` — مرجع المطابقة البصرية والسلوكية فيما لا يخالف ما فوقه
+7. **منظومة التخطيط التنفيذي** — `docs/03-development/implementation/` — تُرتّب وتقيس ولا تُنشئ متطلبًا ولا قرارًا
+8. **الكود** — يُردّ إلى ما فوقه ولا يحكم عليه
+
+**مراجع خارج السلّم:** *Implementation Proposal & Roadmap* — مرجع تقني لا يغيّر BRD تلقائيًا · **العقد** — لتأكيد النطاق التعاقدي والمراحل فقط.
 
 > عند وجود تعارض بين مرجعين: اتبع الأعلى أولوية وسجّل التعارض في project-decisions.md.
 
@@ -545,16 +545,16 @@ generalization: reviewed
 | تعارض غير قابل للحسم بين وثيقتين معتمدتين | قرار مالك المنتج |
 | حذف حساب أو سجل أو بيانات أو **ملف من المستودع** | حساس تشغيلياً |
 | أي قرار يؤثر على الظهور العام للمستخدمين أو البيانات | حساس |
-| `HG-E-01` اختيار إطار الواجهة الأمامية | {{مُجتازة بقرار / ⏳}} |
-| `HG-E-02` اعتماد Data Model لأول موديول طيّار | {{مُجتازة / ⏳}} |
-| `HG-E-03` اعتماد API Contracts لأول موديول طيّار | {{مُجتازة / ⏳}} |
-| `HG-E-04` الانتقال من موديول طيّار إلى باقي الموديولات | {{مُجتازة / ⏳}} |
-| `HG-E-05` اعتماد خطة النشر (Deployment) | {{⏳ ينتظر ...}} |
-| `HG-E-06` بدء UAT | {{⏳ ينتظر اكتمال Backend + Frontend لموديول واحد على الأقل}} |
+| `HG-M-01` اختيار إطار الواجهة الأمامية | {{مُجتازة بقرار / ⏳}} |
+| `HG-M-02` اعتماد Data Model لأول موديول طيّار | {{مُجتازة / ⏳}} |
+| `HG-M-03` اعتماد API Contracts لأول موديول طيّار | {{مُجتازة / ⏳}} |
+| `HG-M-04` الانتقال من موديول طيّار إلى باقي الموديولات | {{مُجتازة / ⏳}} |
+| `HG-M-05` اعتماد خطة النشر (Deployment) | {{⏳ ينتظر ...}} |
+| `HG-M-06` بدء UAT | {{⏳ ينتظر اكتمال Backend + Frontend لموديول واحد على الأقل}} |
 
 > **قاعدة التحديث:** بوابةٌ اجتازها المشروع تُسجَّل «مُجتازة» بمرجعها لحظة الاجتياز — جدولُ بوابات يعرض بوابات مُجتازة بوصفها معلَّقة يُضلّل. والحالة المسجَّلة هي ما يتغيّر لا القرار.
 >
-> **تنبيه ترقيم:** لا يُعرَّف معرّف بوابة واحد لبوابتين مختلفتين في المستودع. بوابات مرحلة التنفيذ تحمل بادئة `HG-I-` (`CLAUDE.md §12`) وبوابات المرحلة الهندسية التوثيقية `HG-E-`.
+> **تنبيه ترقيم:** لا يُعرَّف معرّف بوابة واحد لبوابتين مختلفتين في المستودع. للبوابات البشرية ثلاث عائلات لا غير: **`HG-M-`** بوابات معالم المشروع (هذا الجدول) · **`HG-E-`** بوابات المرحلة الهندسية التوثيقية (`CLAUDE-ENGINEERING.md` §8) · **`HG-I-`** بوابات مرحلة التنفيذ (`CLAUDE.md` §12).
 
 ---
 
@@ -609,7 +609,7 @@ generalization: reviewed
 | الفئة | العدد | ملاحظة |
 |---|---|---|
 | ✅ **مُرقّاة إلى `APPROVED`** | {{N}} | بالـADR |
-| ✅ **مُعالَجة بمعايير Wave 1/Wave 2** | {{N}} | {{المعرّفات}} |
+| ✅ **مُعالَجة بطبقتَي المعايير 1/2** | {{N}} | {{المعرّفات}} |
 | 🟡 **جزئية** | {{N}} | {{ما نُفِّذ وما بقي}} |
 | 🔴 **مفتوحة فعلًا** | {{N}} | {{حاجبة / غير حاجبة}} |
 | 🔶 **`PROPOSED` تنتظر ADR** | {{N}} | الخدمات السحابية المُدارة |
@@ -762,6 +762,7 @@ generalization: reviewed
 
 | الإصدار | التاريخ | التغيير | الحالة |
 |---|---|---|---|
+| 0.1.1 | 2026-12-14 | Shift SDF 0.2.5 — مراجعة السلامة: بوابات المعالم §13 صارت `HG-M-01..06` · §11 يُثبّت سلّم الدستور §3 بترتيبه · مفردات الجاهزية §7B.2 وفق بوابات الجودة · معرّفات `FS-AUD`/`GD` · موقع وثائق السحابة | — |
 | 0.1.0 | — | قالب خط الأساس — استُخلص من المشروع المرجعي للإطار وأُفرغ من بياناته مع إبقاء كل قسم وقاعدته | — |
 
 ---
@@ -772,7 +773,7 @@ generalization: reviewed
 
 | # | الدين | كيف اكتُشف | ما نُفِّذ | الحالة |
 |---|---|---|---|---|
-| `G1` | {{الدين}} | {{كيف اكتُشف}} | {{ما نُفِّذ}} | {{مُغلق / مفتوح}} |
+| `GD-01` | {{الدين}} | {{كيف اكتُشف}} | {{ما نُفِّذ}} | {{مُغلق / مفتوح}} |
 
 ### ديون مفتوحة بعد جولة المطابقة
 
@@ -780,7 +781,7 @@ generalization: reviewed
 
 | # | الدين | كيف اكتُشف | الحالة | القرار المطلوب |
 |---|---|---|---|---|
-| `GD-01` | {{الدين}} | {{كيف اكتُشف}} | {{مفتوح}} | {{ما يحتاجه الإغلاق}} |
+| `GD-02` | {{الدين}} | {{كيف اكتُشف}} | {{مفتوح}} | {{ما يحتاجه الإغلاق}} |
 
 **ما لم يُفعل في جولة المطابقة — عمدًا:**
 

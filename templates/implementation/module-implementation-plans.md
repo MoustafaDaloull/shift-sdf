@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/implementation/module-implementation-plans.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/03-development/implementation/module-implementation-plans.md
 language: ar
@@ -73,7 +73,7 @@ last_verified_date: {{DATE}}
 | الأولوية | {{Must — PHASE}} |
 | يعتمد على | {{MOD-NN · MOD-NN}} |
 | مستهلكوه | {{MOD-NN (الوظيفة)}} |
-| القرارات المفتوحة | `{{ED-CODE-O01}}` · `{{OD-CODE-NNN}}` |
+| القرارات المفتوحة | `ED-{{MODULE_CODE}}-O01` · `{{OD-ID}}` |
 | الحواجب | `BLK-NN` |
 
 ### 2. مصادر التنفيذ المعتمدة

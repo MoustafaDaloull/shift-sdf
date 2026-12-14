@@ -39,7 +39,7 @@
  * A project may have one error code that no screen can do anything useful
  * with (a consent wall, a forced password change, a suspended account). The
  * right place to react is here - the one place that still holds the error
- * CODE (ECS-011 forbids branching on the message) - with a full navigation
+ * CODE (ECS-014 forbids branching on the message) - with a full navigation
  * to the screen where the only ways forward live. Add such a hook beside
  * `classify` below, keyed on `error.code`, and make sure that screen's own
  * calls are exempt so no loop is possible.
@@ -51,7 +51,7 @@ import type { ApiError } from './errors'
 const API_BASE: string = import.meta.env.VITE_API_BASE_URL ?? ''
 
 export type ApiResult<T> =
-  /** 2xx with a body that parsed. */
+  /** 2xx with a body that parsed, or with no body (`data` is then undefined). */
   | { kind: 'success'; data: T }
   /** 401 - no session, or an expired one. */
   | { kind: 'unauthenticated'; error: ApiError | null }
@@ -125,6 +125,57 @@ function classify(status: number, error: ApiError | null): ApiResult<never> {
   }
 }
 
+/*
+ * Reads a body ONCE, as text. An empty body is not a parse failure: 204 has
+ * none by definition, and a 201/202 may legitimately carry none either -
+ * reading those with `response.json()` threw, and a request that succeeded
+ * came back as `failure`. Empty reads as `undefined`; text that is not JSON
+ * is the only failure.
+ */
+async function readPayload(response: Response): Promise<{ read: true; payload: unknown } | { read: false }> {
+  let text: string
+
+  try {
+    text = await response.text()
+  } catch {
+    return { read: false }
+  }
+
+  if (text.trim() === '') {
+    return { read: true, payload: undefined }
+  }
+
+  try {
+    return { read: true, payload: JSON.parse(text) as unknown }
+  } catch {
+    return { read: false }
+  }
+}
+
+/*
+ * The shared tail of `request` and `requestUpload`: status first, body second.
+ * A non-2xx is classified by its status even when its body is not an ECS
+ * envelope (an HTML 401 from a proxy is still a 401); a 2xx whose body is not
+ * JSON is as broken as a 5xx.
+ */
+async function settle<T>(response: Response, rawEnvelope: boolean): Promise<ApiResult<T>> {
+  const body = await readPayload(response)
+
+  if (!response.ok) {
+    return classify(response.status, body.read ? parseApiError(body.payload) : null) as ApiResult<T>
+  }
+
+  if (!body.read) {
+    return { kind: 'failure', error: null }
+  }
+
+  if (rawEnvelope || body.payload === undefined) {
+    return { kind: 'success', data: body.payload as T }
+  }
+
+  return { kind: 'success', data: (body.payload as { data?: T }).data as T }
+}
+
 /**
  * Performs one request against a versioned platform endpoint.
  *
@@ -157,33 +208,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     return { kind: 'failure', error: null }
   }
 
-  // 204 carries no body by definition, so there is nothing to parse.
-  if (response.status === 204) {
-    return { kind: 'success', data: undefined as T }
-  }
-
-  let payload: unknown
-
-  try {
-    payload = await response.json()
-  } catch {
-    // A 2xx that promised JSON and did not deliver is as broken as a 5xx.
-    return { kind: 'failure', error: null }
-  }
-
-  if (!response.ok) {
-    const error = parseApiError(payload)
-
-    return classify(response.status, error) as ApiResult<T>
-  }
-
-  if (rawEnvelope) {
-    return { kind: 'success', data: payload as T }
-  }
-
-  const envelope = payload as { data?: T }
-
-  return { kind: 'success', data: envelope.data as T }
+  return settle<T>(response, rawEnvelope)
 }
 
 /**
@@ -243,31 +268,10 @@ export async function requestUpload<T>(
     return { kind: 'failure', error: null }
   }
 
-  if (response.status === 204) {
-    return { kind: 'success', data: undefined as T }
-  }
-
-  let payload: unknown
-
-  try {
-    payload = await response.json()
-  } catch {
-    return { kind: 'failure', error: null }
-  }
-
-  if (!response.ok) {
-    const error = parseApiError(payload)
-
-    return classify(response.status, error) as ApiResult<T>
-  }
-
   // `rawEnvelope` for the same reason `request` has it: a block that sits
   // BESIDE `data` rather than inside it (`pagination`, `warnings`) cannot be
   // reached by returning `data` alone.
-  return {
-    kind: 'success',
-    data: (rawEnvelope ? payload : (payload as { data?: T }).data) as T,
-  }
+  return settle<T>(response, rawEnvelope)
 }
 
 /**
@@ -295,7 +299,8 @@ export async function requestList<T>(
     return result as ApiResult<{ rows: T[]; page: Pagination }>
   }
 
-  const envelope = result.data as { data?: unknown; pagination?: unknown }
+  // `?? {}`: a 2xx with an empty body reads as `undefined` (see readPayload).
+  const envelope = (result.data ?? {}) as { data?: unknown; pagination?: unknown }
   const rows = Array.isArray(envelope.data) ? (envelope.data as T[]) : []
 
   return { kind: 'success', data: { rows, page: readPage(envelope.pagination, rows.length) } }

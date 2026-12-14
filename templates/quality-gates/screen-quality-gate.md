@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/quality-gates/screen-quality-gate.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/99-quality/screen-quality-gate.md
 language: ar
@@ -40,11 +40,8 @@ generalization: reviewed
 - `user-flows.md`
 - `screen-inventory.md`
 - `permission-matrix.md`
-- `data-model.md`
-- `api-contracts.md`
-- `user-stories.md`
-- `test-scenarios.md`
 - `المراجع العالمية وسجل القرارات`
+- **إن وُجدت فقط** — مخرجات المرحلة الهندسية التي تُكتب بعد الشاشات: `data-model.md` · `api-contracts.md` · `user-stories.md` · `test-scenarios.md`. في Phase 0 لا وجود لها بعد، فغيابها **ليس** مرجعًا مفقودًا ولا يُسجَّل `OPEN`؛ وبنود الاتساق معها (المعلَّمة «إن وُجد» أدناه) تُرحَّل إلى `development-readiness-quality-gate.md`.
 
 لا تُنشئ افتراضًا بدل مرجع مفقود. سجّل المرجع المفقود أو القرار الناقص كـ `OPEN`، واعتبره عائقًا إذا كان يؤثر في المال أو الصلاحيات أو الملكية أو الحالة أو الخصوصية أو الالتزام القانوني.
 
@@ -70,6 +67,20 @@ generalization: reviewed
 - [ ] الأولوية والمرحلة متوافقتان مع `screen-inventory.md`.
 - [ ] لا تكرر شاشة لوظيفة مملوكة لموديول آخر.
 
+### حصر الشاشات (`screen-inventory.md`) — المسار الكامل
+
+- [ ] لكل صفّ في الحصر ملف `screens/SCR-*.md` باسم معرّفه، ولا ملف شاشة بلا صفّ في الحصر.
+- [ ] المعرّفات متسلسلة ثابتة، والنوع من المفردات الثابتة في القالب.
+- [ ] كل شاشة مرتبطة بهدف مستخدم أو تدفق أو حالة نظام، ولا شاشة مكررة لوظيفة مملوكة لموديول آخر (تُدرج إحالةً لا حصرًا).
+- [ ] «حالة التوثيق» والأعداد في الحصر تطابق ملفات `screens/` الفعلية.
+
+### مصفوفة الصلاحيات (`permission-matrix.md`) — المسار الكامل
+
+- [ ] كل صفّ صلاحية يحمل معرّفه `PM-[MODULE]-###` — صفّ واحد لكل صلاحية، والمرجع (`FR-*` · `BR-*` · قرار) مذكور في كل صفّ.
+- [ ] الأدوار بأسمائها الرسمية من موديول الهوية؛ لا دور مُعرَّف هنا ولا صلاحية إدارية شاملة مفترضة بلا قرار.
+- [ ] نطاق الوصول للبيانات وسلوك غياب الصلاحية موثقان لكل شاشة.
+- [ ] كل `PM-*` تُحيل إليه مواصفة شاشة موجود فعلًا في المصفوفة، وكل إجراء حساس في مواصفة شاشة له صفّ `PM-*`.
+
 ### التخطيط والمكونات
 
 - [ ] الأقسام والمكونات والحقول والجداول والأزرار لها أسماء وسلوك واضح.
@@ -90,17 +101,16 @@ generalization: reviewed
 ### الصلاحيات وحالات الشاشة
 
 - [ ] صلاحيات View/Create/Edit/Delete/Approve/Reject/Export/Print محددة حسب الانطباق.
-- [ ] حالات Permission Denied وRead-only وRestricted محددة.
-- [ ] Initial وLoading وEmpty وError وSuccess وDisabled موثقة.
-- [ ] Pending Approval وOffline/Retry وNot Found/Archived/Expired مذكورة عند الحاجة.
+- [ ] حالات الشاشة من **القائمة الموحّدة** (هي نفسها في قالب `screens/SCR-XXX-NNN.md` — لا حالة خارجها): `Initial` · `Loading` · `Empty` · `Validation Error` · `Error` · `Success` · `Permission Denied` · `Read-only` · `Restricted` · `Disabled` · `Pending` · `Offline/Retry` · `Not Found` · `Archived/Expired`.
+- [ ] الأساسية موثقة دائمًا: `Initial` · `Loading` · `Empty` · `Error` · `Success` · `Permission Denied`؛ والبقية عند الانطباق.
 - [ ] التدقيق والبيانات الحساسة والملكية مقيدة حسب المرجع.
 
 ### البيانات وAPI وUX
 
-- [ ] مصدر كل قسم أو حقل واضح ومتسق مع Data Model.
-- [ ] APIs والاستجابات وحالات الخطأ المطلوبة محددة.
+- [ ] مصدر كل قسم أو حقل واضح (متطلب · قاعدة · تدفق)؛ واتساقه مع Data Model يُفحص **إن وُجد**، وإلا يُرحَّل إلى بوابة الجاهزية.
+- [ ] حالات الخطأ المطلوبة محددة سلوكًا ورسالةً؛ وAPIs والاستجابات تُطابَق **إن وُجدت عقودها**، وإلا يُرحَّل إلى بوابة الجاهزية.
 - [ ] Pagination وSearch وFilter وSort وLazy Loading موثقة عند الحاجة.
-- [ ] لا توجد تعارضات مع حالات السجل أو API أو الحقول المسموح بها.
+- [ ] لا توجد تعارضات مع حالات السجل أو الحقول المسموح بها (ومع API إن وُجدت عقوده).
 - [ ] الهدف يمكن إنجازه دون تعقيد، ولا توجد Dead Ends.
 - [ ] تُراعى تسميات الحقول والوصول وقارئ الشاشة وعناصر اللمس والأداء عند الحاجة.
 
@@ -151,7 +161,7 @@ generalization: reviewed
 
 ## Findings
 
-### QG-[MODULE]-001
+### GF-[MODULE]-001
 - **Severity:** Critical / High / Medium / Low
 - **العنصر المتأثر:** [المعرف أو القسم]
 - **الوصف:** [المشكلة بدقة]

@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/quality-gates/ui-implementation-quality-gate.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/99-quality/vue-metronic-implementation-quality-gate.md
 language: ar
@@ -64,7 +64,7 @@ generalization: reviewed
 
 ## تقرير المراجعة
 
-لكل ملاحظة: المعرف، المستوى، الملف/الشاشة، الوصف، الأثر، التوصية، مرجع المواصفة، والحالة.
+لكل ملاحظة: المعرف (`GF-[MODULE]-###`)، المستوى، الملف/الشاشة، الوصف، الأثر، التوصية، مرجع المواصفة، والحالة.
 
 ## الاعتماد
 

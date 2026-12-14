@@ -4,7 +4,8 @@
 # the approving Change Request marker in the commit range.
 # -----------------------------------------------------------------------------
 # The protected set is read from `scripts/config/protected-paths.txt` (one glob
-# per line; `*` matches one path segment). The CR marker pattern is
+# per line; `*` matches within one path segment, `**` across segments:
+# `dir/**` = everything under dir, `**/name` = name at any depth). The CR marker pattern is
 # CHANGE_REQUEST_PATTERN in shift.env. Local runs may pass an explicit base
 # ref; CI supplies the pull request base SHA.
 #
@@ -30,14 +31,16 @@ if [ ! -f "$PROTECTED_PATHS_FILE" ]; then
     exit 1
 fi
 
-# glob ⟶ ERE: `.` literal, `*` one segment. The list is joined into one
-# anchored alternation so a single grep decides membership.
+# glob ⟶ ERE: `.` literal, `*` one segment, `**/` any leading directories,
+# `**` anything (crosses `/`). The list is joined into one anchored
+# alternation so a single grep decides membership.
 protected=""
 while IFS= read -r line; do
     line="${line%%#*}"
     line="${line//[[:space:]]/}"
     [ -n "$line" ] || continue
-    re="$(printf '%s' "$line" | sed -e 's|[.]|\\.|g' -e 's|\*|[^/]*|g')"
+    re="$(printf '%s' "$line" | sed -e 's|[.]|\\.|g' -e 's|\*\*/|@DSTARSLASH@|g' -e 's|\*\*|@DSTAR@|g' \
+        -e 's|\*|[^/]*|g' -e 's|@DSTARSLASH@|(.*/)?|g' -e 's|@DSTAR@|.*|g')"
     protected="${protected:+$protected|}$re"
 done < <(tr -d '\r' < "$PROTECTED_PATHS_FILE")
 
@@ -47,7 +50,9 @@ if [ -z "$protected" ]; then
 fi
 protected="^($protected)$"
 
-changed="$(git diff --name-only "$BASE_REF"...HEAD -- | grep -E "$protected" || true)"
+# `--no-renames`: a rename is reported as delete + add, so moving a protected
+# file out of its protected path (or over one) is still a protected change.
+changed="$(git -c core.quotePath=false diff --no-renames --name-only "$BASE_REF"...HEAD -- | grep -E "$protected" || true)"
 
 if [ -z "$changed" ]; then
     echo "✓ protected paths: لا تعديل في الوثائق المحمية"

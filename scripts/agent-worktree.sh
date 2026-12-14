@@ -104,11 +104,12 @@ dim()   { printf '\033[2m%s\033[0m\n' "$1"; }
 usage() { sed -n '/^# Usage:/,/^# ====/p' "$0" | sed 's/^# \{0,2\}//;$d'; }
 
 # Replace KEY=value in an env file, or append it when absent. sed with a "|"
-# delimiter because the values carry "/" (URLs).
+# delimiter because the values carry "/" (URLs). Written to a temp file and
+# moved, not `sed -i`: BSD/macOS sed reads `-i "s|...|"` as a backup suffix.
 set_env() {
     local file="$1" key="$2" val="$3"
     if grep -q "^${key}=" "$file"; then
-        sed -i "s|^${key}=.*|${key}=${val}|" "$file"
+        sed "s|^${key}=.*|${key}=${val}|" "$file" > "$file.tmp.$$" && mv "$file.tmp.$$" "$file"
     else
         # A file whose last line has no trailing newline would glue the new
         # key onto it («LAST_KEY=truePORT_SLOT=1»), so the slot was invisible
@@ -119,6 +120,13 @@ set_env() {
         fi
         printf '%s=%s\n' "$key" "$val" >> "$file"
     fi
+}
+
+# A tree name is one path segment. `drop ../<repo>` once resolved to the MAIN
+# checkout and deleted its .env before `git worktree remove` refused - so the
+# name is validated before it is ever joined to a path.
+valid_name() {
+    [[ "$1" =~ ^[A-Za-z0-9._-]+$ ]] && [ "$1" != "." ] && [ "$1" != ".." ]
 }
 
 ACTION="${1:-}"
@@ -142,6 +150,10 @@ new)
     if [ -z "$NAME" ]; then
         red "اسم الشجرة مطلوب — يُستحسن أن يكون اسم الشريحة أو الموديول"
         usage >&2
+        exit 2
+    fi
+    if ! valid_name "$NAME"; then
+        red "اسم شجرة غير صالح: «$NAME» — مقطع واحد من [A-Za-z0-9._-] فقط، لا «.» ولا «..»"
         exit 2
     fi
 
@@ -196,7 +208,7 @@ new)
         # the producer.
         USED="$(find "$TREES_DIR" -name .env -type f -exec grep -h '^PORT_SLOT=' {} + 2>/dev/null | cut -d= -f2 | sort -u)"
         SLOT=1
-        while [ "$SLOT" -le "$WORKTREE_PORT_SLOTS" ] && echo "$USED" | grep -qx "$SLOT"; do
+        while [ "$SLOT" -le "$WORKTREE_PORT_SLOTS" ] && grep -qx "$SLOT" <<<"$USED"; do
             SLOT=$((SLOT + 1))
         done
         if [ "$SLOT" -gt "$WORKTREE_PORT_SLOTS" ]; then
@@ -251,16 +263,43 @@ drop)
         red "اسم الشجرة مطلوب"
         exit 2
     fi
+    if ! valid_name "$NAME"; then
+        red "اسم شجرة غير صالح: «$NAME» — مقطع واحد من [A-Za-z0-9._-] فقط، لا «.» ولا «..»"
+        exit 2
+    fi
     DEST="$TREES_DIR/$NAME"
     if [ ! -d "$DEST" ]; then
         red "لا توجد شجرة بهذا الاسم: $DEST"
         exit 1
     fi
 
+    # DEST must be the root of a LINKED worktree git itself lists - never the
+    # main checkout, never a subdirectory, never a stray folder. Compared in
+    # git's own path spelling only (D:/... on Windows): the shell's `pwd -P`
+    # spells the same directory differently under Git Bash / Cygwin mounts.
+    DEST_TOP="$(git -C "$DEST" rev-parse --show-toplevel 2>/dev/null)" || DEST_TOP=""
+    DEST_SUB="$(git -C "$DEST" rev-parse --show-prefix 2>/dev/null)" || DEST_SUB="?"
+    MAIN_TOP="$(git -C "$MAIN_ROOT" rev-parse --show-toplevel 2>/dev/null)" || MAIN_TOP=""
+    if [ -z "$DEST_TOP" ] || [ -n "$DEST_SUB" ] \
+       || ! grep -qxF "worktree $DEST_TOP" <<<"$(git worktree list --porcelain)"; then
+        red "ليست شجرة عمل مسجَّلة في git worktree list: $DEST — لن يُحذف شيء"
+        exit 1
+    fi
+    if [ -z "$MAIN_TOP" ] || [ "$DEST_TOP" = "$MAIN_TOP" ]; then
+        red "هذه الشجرة الرئيسة لا شجرة وكيل: $DEST — لن يُحذف شيء"
+        exit 1
+    fi
+
     # Never `--force`. An uncommitted change in an agent's tree is work, and a
     # cleanup command that discards work is a worse failure than the mess it
     # tidies - which is also why deletion is a human decision gate (HG-I-08).
-    if [ -n "$(git -C "$DEST" status --porcelain)" ]; then
+    # A failing `git status` is fatal: an empty answer from an error must not
+    # read as "clean".
+    if ! DEST_STATUS="$(git -C "$DEST" status --porcelain)"; then
+        red "تعذّر قراءة حالة الشجرة: $DEST — لن تُحذف"
+        exit 1
+    fi
+    if [ -n "$DEST_STATUS" ]; then
         red "الشجرة فيها تعديلات غير ملتزَمة — لن تُحذف:"
         git -C "$DEST" status --short | sed 's/^/      /'
         dim "التزمها أو انقلها، ثم أعد المحاولة."
@@ -284,13 +323,19 @@ drop)
         TREE_PROJ="$(grep -E '^COMPOSE_PROJECT_NAME=' "$DEST/.env" | tail -n1 | cut -d= -f2 | tr -d '\r')"
         MAIN_PROJ="$(grep -Es '^COMPOSE_PROJECT_NAME=' "$ROOT/.env" 2>/dev/null | tail -n1 | cut -d= -f2 | tr -d '\r')"
         if [ -n "$TREE_PROJ" ] && [ "$TREE_PROJ" != "${MAIN_PROJ:-$COMPOSE_PROJECT_BASE}" ]; then
+            DOWN_OK=1
             docker compose --project-directory "$DEST" \
                 -f "$DEST/$COMPOSE_BASE" -f "$DEST/$COMPOSE_DEV" \
-                down --remove-orphans >/dev/null 2>&1 || true
+                down --remove-orphans >/dev/null 2>&1 || DOWN_OK=0
             docker compose --project-directory "$DEST" -p "${TREE_PROJ}-test" \
                 -f "$DEST/$COMPOSE_BASE" -f "$DEST/$COMPOSE_TEST" \
-                down --remove-orphans >/dev/null 2>&1 || true
-            dim "أُسقطت حزمتا الشجرة ($TREE_PROJ · $TREE_PROJ-test). الحجوم باقية — لعرضها:"
+                down --remove-orphans >/dev/null 2>&1 || DOWN_OK=0
+            if [ "$DOWN_OK" -eq 1 ]; then
+                dim "أُسقطت حزمتا الشجرة ($TREE_PROJ · $TREE_PROJ-test). الحجوم باقية — لعرضها:"
+            else
+                red "تعذّر إسقاط حزمة الشجرة أو كلتيهما ($TREE_PROJ · $TREE_PROJ-test) — تحقّق يدويًا:"
+                dim "  docker compose ls -a --filter name=${TREE_PROJ}"
+            fi
             dim "  docker volume ls -q --filter name=${TREE_PROJ}_"
         fi
         # The .env was provisioned by `new`, is git-ignored, and would block

@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/quality-gates/requirements-quality-gate-ui-phase.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/99-quality/requirements-quality-gate-ui-phase.md
 language: ar
@@ -42,7 +42,7 @@ generalization: reviewed
 
 ## تقرير المراجعة
 
-لكل ملاحظة: المعرف، المستوى، القسم المتأثر، الوصف، الأثر، التوصية، والمرجع.
+لكل ملاحظة: المعرف (`GF-[MODULE]-###`)، المستوى، القسم المتأثر، الوصف، الأثر، التوصية، والمرجع.
 
 ## الاعتماد
 

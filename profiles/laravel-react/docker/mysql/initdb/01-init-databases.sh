@@ -37,6 +37,19 @@ APP_USER="${MYSQL_USER:-app}"
 # always stay in step.
 TEST_DB="${MYSQL_TEST_DATABASE:-${APP_DB}_test}"
 
+# The names are interpolated into SQL below (inside backticks and quotes), so
+# they are validated first (Shift SDF 0.2.5): a value carrying a backtick or a
+# quote would otherwise end the identifier and run as SQL with root rights.
+# The dash is allowed because PROJECT_SLUG — the template default for all three
+# — may contain dashes, and a quoted identifier accepts it; nothing that can
+# close a quote is.
+for _name in "${APP_DB}" "${APP_USER}" "${TEST_DB}"; do
+    if ! [[ "${_name}" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; then
+        echo "[mysql-init] Refusing unsafe database/user name: '${_name}' (allowed: A-Z a-z 0-9 _ -)" >&2
+        exit 1
+    fi
+done
+
 echo "[mysql-init] Creating test database '${TEST_DB}' and granting to '${APP_USER}'."
 
 # --------------------------------------------------------------------------

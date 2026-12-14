@@ -41,12 +41,17 @@ enum ErrorCategory: string
      * نفسه. والسبب أن الفرق بينهما دلالي لا تقني: `401` تقول «لم تُثبت هويتك»
      * و`403` تقول «هويتك ثابتة ولا تكفي» — واختيار أحدهما عن الآخر قرارُ
      * موضعٍ لا قرارُ فئة.
+     *
+     * `VALIDATION` ⟵ `422` (و`400` للطلب المشوَّه وحده، يُمرَّر صراحةً من
+     * موضعه). و`BUSINESS_RULE` ⟵ `409` لا `422`: كي يفرّق العميل بين حقلٍ
+     * مرفوض وقاعدة عمل دون قراءة الكود — وهو ما يقرؤه `client.ts` في الواجهة
+     * (`422` ⟵ `invalid` · `409` ⟵ `conflict`).
      */
     public function defaultHttpStatus(): int
     {
         return match ($this) {
-            self::Validation => 400,
-            self::BusinessRule => 422,
+            self::Validation => 422,
+            self::BusinessRule => 409,
             self::Authorization => 403,
             self::System => 500,
             self::Integration => 502,

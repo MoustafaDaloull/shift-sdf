@@ -37,18 +37,21 @@ cd "$ROOT"
 PLACEHOLDER="$STAMP_PLACEHOLDER"
 MODE="${1:-}"
 
-files() { grep -rl "$PLACEHOLDER" "$DOCS_DIR/" 2>/dev/null | sort || true; }
+# Fixed-string search (`-F`): the placeholder is text, not a regex — a `.` or
+# `[` in STAMP_PLACEHOLDER must not widen or break the match. The list is
+# NUL-separated so a document name with spaces stays one file.
+FOUND=()
+while IFS= read -r -d '' f; do FOUND+=("$f"); done \
+    < <(grep -rlFZ -- "$PLACEHOLDER" "$DOCS_DIR/" 2>/dev/null | sort -z)
 
-FOUND="$(files)"
-
-if [ -z "$FOUND" ]; then
+if [ "${#FOUND[@]}" -eq 0 ]; then
     echo "لا علامة نائبة — لا شيء يُختَم."
     exit 0
 fi
 
 if [ "$MODE" = "--check" ]; then
     echo "علامات نائبة قائمة في:"
-    printf '  %s\n' $FOUND
+    printf '  %s\n' "${FOUND[@]}"
     exit 1
 fi
 
@@ -58,16 +61,17 @@ SHA="$(git rev-parse --short "$REF")"
 # Refuse to stamp with a commit that does not contain the files being stamped.
 # Stamping a document with a commit made BEFORE it was written is the exact
 # false claim this whole mechanism exists to prevent.
-for f in $FOUND; do
-    if ! git ls-tree -r --name-only "$REF" -- "$f" | grep -q .; then
+for f in "${FOUND[@]}"; do
+    if [ -z "$(git ls-tree -r --name-only "$REF" -- "$f")" ]; then
         echo "توقّف: $f غير موجود في $SHA — الختم به ادّعاءُ قياسٍ لم يقع." >&2
         exit 1
     fi
 done
 
-for f in $FOUND; do
-    count=$(grep -c "$PLACEHOLDER" "$f")
-    perl -pi -e "s/\Q$PLACEHOLDER\E/$SHA/g" "$f"
+for f in "${FOUND[@]}"; do
+    count=$(grep -cF -- "$PLACEHOLDER" "$f")
+    # Values reach perl through the environment, never spliced into its code.
+    PH="$PLACEHOLDER" SHA="$SHA" perl -pi -e 's/\Q$ENV{PH}\E/$ENV{SHA}/g' "$f"
     echo "  $f — $count موضعًا ⟵ $SHA"
 done
 

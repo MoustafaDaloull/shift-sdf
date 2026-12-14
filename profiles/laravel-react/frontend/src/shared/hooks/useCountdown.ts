@@ -89,16 +89,27 @@ export function useCountdown(target: Date | number): CountdownParts {
   useEffect(() => {
     if (ended) return
 
+    const tick = () => {
+      setNow(Date.now())
+    }
+
+    // Refresh `now` as soon as the timer (re)starts. After an end the interval
+    // is torn down and `now` freezes at that moment; a later, future `target`
+    // would then be measured from the frozen clock and show too much time
+    // until the first tick. Deferred to a zero timeout rather than called here
+    // because react-hooks/set-state-in-effect refuses a synchronous setState
+    // in the effect body.
+    const first = window.setTimeout(tick, 0)
+
     // The prototype ticks every 1000ms; so does this. Reading the clock inside
     // the callback rather than during render keeps render pure.
-    const id = window.setInterval(() => {
-      setNow(Date.now())
-    }, 1000)
+    const id = window.setInterval(tick, 1000)
 
     return () => {
+      window.clearTimeout(first)
       window.clearInterval(id)
     }
-  }, [ended])
+  }, [ended, targetMs])
 
   return { ...split(left), ended }
 }

@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/module/user-flows.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/01-modules/auctions/user-flows.md
 language: ar
@@ -22,7 +22,7 @@ module_name_ar: {{MODULE_NAME}}
 phase: {{PHASE}}
 status: {{مسودة | جاهز للمراجعة | معتمد}}
 last_updated: {{DATE}}
-version: "{{X.Y}}"
+document_version: "{{X.Y}}"
 ---
 ```
 

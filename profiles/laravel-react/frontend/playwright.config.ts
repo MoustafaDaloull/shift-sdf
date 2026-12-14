@@ -56,7 +56,7 @@ export default defineConfig({
       // project can let the calls through instead of answering them itself.
       command: 'npm run dev -- --port 5175 --strictPort',
       url: 'http://127.0.0.1:5175',
-      env: { VITE_API_BASE_URL: process.env.INTEGRATION_API_BASE_URL ?? 'http://nginx' },
+      env: { VITE_API_BASE_URL: process.env.INTEGRATION_API_BASE_URL ?? 'http://nginx:8080' },
       reuseExistingServer: false,
       timeout: 120_000,
     },
@@ -183,7 +183,7 @@ export default defineConfig({
       // inside the spec: `tsc --noEmit` covers tests/ and has no node types, so
       // `process` there is a static-gate error. The config is outside that
       // check and is the right place for environment anyway.
-      metadata: { apiBase: process.env.INTEGRATION_API_BASE_URL ?? 'http://nginx' },
+      metadata: { apiBase: process.env.INTEGRATION_API_BASE_URL ?? 'http://nginx:8080' },
       use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:5175' },
     },
     {

@@ -59,7 +59,9 @@ const CFG = Object.assign(
     locales: 'src/i18n/locales',
     primary: 'ar',
     secondary: 'en',
-    entries: 'modules/*/client/routes.tsx app/routes.tsx app/ClientLayout.tsx',
+    // No default: the entry points are project structure, and shift.env
+    // (I18N_CLIENT_ENTRIES) is their one source. Empty = configuration error.
+    entries: '',
     excludeRegex: '',
     translateFn: 't',
   },
@@ -123,7 +125,12 @@ function expandEntry(pattern) {
   return acc.filter((f) => fs.existsSync(f) && fs.statSync(f).isFile())
 }
 
-const entries = CFG.entries.split(/\s+/).filter(Boolean).flatMap(expandEntry)
+const entryPatterns = String(CFG.entries || '').split(/\s+/).filter(Boolean)
+if (entryPatterns.length === 0) {
+  console.log('  ✗ I18N_CLIENT_ENTRIES فارغة — سمِّ نقاط دخول تطبيق العملاء في scripts/config/shift.env (لا فحص صامت لمجموعة فارغة)')
+  process.exit(2)
+}
+const entries = entryPatterns.flatMap(expandEntry)
 if (entries.length === 0) {
   console.log(`  ✗ لا نقطة دخول للعميل تطابق I18N_CLIENT_ENTRIES («${CFG.entries}») تحت ${path.relative(APP, ROOT)}`)
   process.exit(1)
@@ -131,11 +138,44 @@ if (entries.length === 0) {
 
 const isExcluded = (f) => EXCLUDE !== null && EXCLUDE.test(f.replace(/\\/g, '/'))
 
+// Module resolution. Relative imports alone missed every file reached through
+// a tsconfig alias (`@/modules/...`) — those files were never counted, so the
+// ratchet passed on them. The compiler's own resolver reads tsconfig exactly as
+// tsc does (comments, trailing commas, `extends`, `baseUrl`, `paths`) and maps
+// ESM `.js` specifiers to their `.ts/.tsx` sources. Packages (node_modules) and
+// declaration files are not client source and are skipped.
+function loadCompilerOptions() {
+  let fallback = null
+  for (const name of ['tsconfig.app.json', 'tsconfig.json']) {
+    const file = path.join(APP, name)
+    if (!fs.existsSync(file)) continue
+    const read = ts.readConfigFile(file, ts.sys.readFile)
+    if (read.error) {
+      console.log(`  ✗ تعذّرت قراءة ${name}: ${ts.flattenDiagnosticMessageText(read.error.messageText, ' ')}`)
+      process.exit(1)
+    }
+    const opts = ts.parseJsonConfigFileContent(read.config, ts.sys, APP, undefined, file).options
+    if (opts.paths || opts.baseUrl) return opts
+    fallback = fallback || opts
+  }
+  return fallback || {}
+}
+const TS_OPTIONS = Object.assign({}, loadCompilerOptions())
+if (TS_OPTIONS.moduleResolution === undefined) {
+  TS_OPTIONS.moduleResolution = ts.ModuleResolutionKind.Node10 || ts.ModuleResolutionKind.NodeJs
+}
+
 function resolveImport(from, spec) {
+  const r = ts.resolveModuleName(spec, from, TS_OPTIONS, ts.sys).resolvedModule
+  if (r && !r.isExternalLibraryImport && /\.tsx?$/.test(r.resolvedFileName) && !/\.d\.ts$/.test(r.resolvedFileName)) {
+    return path.resolve(r.resolvedFileName)
+  }
+  // Fallback for relative specifiers (the pre-0.2.5 behaviour), with `.js` → `.ts/.tsx`.
   if (!spec.startsWith('.')) return null
   const base = path.resolve(path.dirname(from), spec)
-  for (const c of [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`]) {
-    if (fs.existsSync(c) && fs.statSync(c).isFile()) return c
+  const stem = base.replace(/\.(m|c)?jsx?$/, '')
+  for (const c of [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`, `${stem}.ts`, `${stem}.tsx`]) {
+    if (/\.tsx?$/.test(c) && fs.existsSync(c) && fs.statSync(c).isFile()) return c
   }
   return null
 }

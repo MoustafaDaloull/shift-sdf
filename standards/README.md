@@ -2,7 +2,7 @@
 document_type: Framework Guide
 framework: Shift SDF
 file: standards/README.md
-version: 0.2.0
+version: 0.2.1
 status: DRAFT
 language: ar
 ---
@@ -28,6 +28,7 @@ language: ar
 | | `file-media-contract-standard.md` | `FMC-*` | رفع الوسائط ومعالجتها |
 | | `notification-contract-standard.md` | `NTF-*` | الإشعارات وقنواتها |
 | | `audit-logging-standard.md` | `AUD-*` | سجل التدقيق Append-only على مستويين |
+| | `data-dictionary.md` | `DD-*` | بطاقة الحقل · الحقول المشتركة · مستويات الحساسية الخمسة · الترجمة · Money · التعدادات · UTC · التسمية |
 | | `testing-strategy.md` | `TST-*` | هرم الاختبار والوسم بالسيناريو |
 | | `security-architecture.md` | `SEC-*` | الأسرار والنقل والتخزين |
 | **2 — أساس التنفيذ** | `repository-structure.md` | `RS-*` | بنية المستودع ومجلدات الموديول والعقود المشتركة |

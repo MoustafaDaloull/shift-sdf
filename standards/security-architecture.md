@@ -3,7 +3,7 @@ document_type: Engineering Standard
 framework: Shift SDF
 file: standards/security-architecture.md
 title: معيار البنية الأمنية
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/03-development/security-architecture.md
 language: ar
@@ -125,7 +125,7 @@ generalization: reviewed
 - لا تُحفظ في ملفات التكوين غير المشفرة.
 - لا تُحفظ في متغيرات البيئة غير المحمية.
 - لا تُسجل في سجلات التطبيق أو Audit Log.
-- لا تظهر في استجابات API (`ECS-019`).
+- لا تظهر في استجابات API (`ECS-009`؛ ولأخطاء التكامل `ECS-019`).
 
 ### SEC-008 — فصل الأسرار بين البيئات
 
@@ -197,17 +197,27 @@ Webhooks الواردة (خصوصًا من بوابة الدفع) يجب:
 
 **التصنيف:** `MANDATORY`
 
-يُراعى الحماية من ثغرات OWASP Top 10:
+المرجع **OWASP Top 10:2021**، ومستوى التحقق **OWASP ASVS** (الإصدار `{{ASVS_VERSION}}` — 4.0.3 أو 5.0 — والمستوى `{{ASVS_LEVEL}}`، الافتراضي L2 لأي تطبيق يحمل بيانات شخصية أو مالية) قرار مسجَّل قبل الإطلاق:
 
-| الثغرة | الضابط |
+| الفئة (2021) | الضابط |
 |---|---|
-| Injection | Parameterized Queries / ORM |
-| Broken Authentication | `authentication-standard.md` |
-| Sensitive Data Exposure | `SEC-004`, `DD-008..009` |
-| Broken Access Control | `authorization-standard.md` |
-| Security Misconfiguration | فصل البيئات + مراجعة الإعدادات |
-| XSS | تنظيف المدخلات + ترميز المخرجات |
-| CSRF | Token-based protection |
+| A01 Broken Access Control | `authorization-standard.md` (`AUTHZ-009..011`: التحقق على مستوى البيانات، `404` خارج النطاق)؛ CSRF: cookie `SameSite` + رمز CSRF لما يغيّر الحالة حين تُحمل الجلسة في cookie (`AUTH-019`) |
+| A02 Cryptographic Failures | `SEC-002`، `SEC-003`، `SEC-004`، تصنيف `DD-008..009` |
+| A03 Injection (ومنها XSS) | Parameterized Queries / ORM؛ `SEC-015` (تحقّق عند الإدخال + ترميز عند كل مخرَج) |
+| A04 Insecure Design | نمذجة التهديدات للمسارات الحساسة في الحزمة الهندسية للموديول؛ حدود المعدّل (`API-025`) |
+| A05 Security Misconfiguration | فصل البيئات (`SEC-012..013`) + ترويسات الأمان أدناه + لا وضع تصحيح في الإنتاج |
+| A06 Vulnerable and Outdated Components | فحص التبعيات آليًّا (بوابة تدقيق الحِزم) وتحديثها؛ لا ثغرة حرجة/عالية مفتوحة عند الإطلاق دون قرار مسجَّل |
+| A07 Identification and Authentication Failures | `authentication-standard.md` (`AUTH-008` NIST 800-63B، تقييد وقفل المحاولات) |
+| A08 Software and Data Integrity Failures | ملفات القفل ملتزمة وتثبيت مقيَّد بها؛ لا تحميل سكربتات من طرف ثالث بلا SRI؛ تحقق توقيع Webhooks (`SEC-010`)؛ لا إلغاء تسلسل لبيانات غير موثوقة |
+| A09 Security Logging and Monitoring Failures | `SEC-016`، `audit-logging-standard.md` (`AUD-005` يشمل أحداث المصادقة) |
+| A10 Server-Side Request Forgery (SSRF) | أي جلب لعنوان يأتي من المستخدم أو من بيانات خارجية: قائمة سماح للمضيفات والمنافذ، رفض العناوين الداخلية/المحلية/الـmetadata (`169.254.169.254`) بعد حلّ DNS، لا تتبّع تلقائي لإعادة التوجيه |
+
+**ترويسات وضوابط المتصفح (إلزامية في الإنتاج):**
+
+- `Strict-Transport-Security` (HSTS) بمدة لا تقل عن 6 أشهر في الإنتاج، مع إعادة توجيه HTTP → HTTPS.
+- **CSP مُنفَّذ** (`Content-Security-Policy`) قبل الإطلاق، مع نقطة تقارير (`report-to`/`report-uri`). `Content-Security-Policy-Report-Only` مسموح فقط أثناء طرح محدود المدة بتاريخ انتهاء مسجَّل، ولا يُعدّ بديلًا عن السياسة المنفَّذة عند الإطلاق.
+- `X-Content-Type-Options: nosniff`، و`frame-ancestors` (أو `X-Frame-Options`) لمنع التأطير، و`Referrer-Policy` مقيَّدة.
+- تخزين رمز الجلسة في العميل وفق `AUTH-019` — اختيار Bearer في تخزين المتصفح يجعل CSP المنفَّذ شرطًا لا توصية.
 
 ### SEC-015 — تنظيف المدخلات
 
@@ -270,6 +280,8 @@ Webhooks الواردة (خصوصًا من بوابة الدفع) يجب:
 | 8 | بيئات مفصولة | `SEC-012..013` |
 | 9 | المدخلات مُنظفة ومُتحققة | `SEC-015` |
 | 10 | المراقبة الأمنية مُفعلة | `SEC-016` |
+| 11 | فئات OWASP Top 10:2021 مغطّاة ومستوى ASVS مسجَّل | `SEC-014` |
+| 12 | HSTS وCSP مُنفَّذ (بنقطة تقارير) في الإنتاج | `SEC-014`، `AUTH-019` |
 
 ---
 
@@ -288,3 +300,4 @@ Webhooks الواردة (خصوصًا من بوابة الدفع) يجب:
 | الإصدار | التاريخ | التغيير | الحالة |
 |---|---|---|---|
 | 0.1.0 | — | extracted from the reference project | DRAFT |
+| 0.1.1 | 2026-12-14 | Shift SDF 0.2.5 — `SEC-014` على OWASP Top 10:2021 + ASVS (SSRF، التبعيات، السلامة، السجلات)، HSTS وCSP مُنفَّذ قبل الإطلاق، مرجع تخزين الرمز؛ تصحيح مرجع `ECS-009` | DRAFT |

@@ -2,7 +2,7 @@
 document_type: Stack Profile
 framework: Shift SDF
 file: profiles/laravel-react/frontend/README.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/frontend/ (toolchain configs · src/shared/{api,hooks} · tests/support · tests/warmup.setup.ts)
 language: ar
@@ -17,7 +17,7 @@ generalization: reviewed
 
 | المسار | الدور |
 |---|---|
-| `package.json` | React 19 · react-router 7 · Vite 7 · TypeScript 5.9 · Vitest + RTL · Playwright + axe-core · ESLint 9 — بلا مكتبة مكوّنات تفرض مظهرها، وجدول البيانات يُختار **headless** |
+| `package.json` | React 19 · react-router 7 · Vite 7 · TypeScript 5.9 (مثبَّت على `^5` عمدًا: `scripts/i18n/i18n-check.cjs` يستعمل واجهة المترجم البرمجية، ولا واجهة JS في TypeScript 7) · Vitest + RTL · Playwright + axe-core · ESLint 9 — بلا مكتبة مكوّنات تفرض مظهرها، وجدول البيانات يُختار **headless** |
 | `tsconfig.json` | `strict` + `noUncheckedIndexedAccess` + `verbatimModuleSyntax`؛ مجلدات Playwright مستثناة لأنها لا تحمل أنواع Node |
 | `vite.config.ts` | الخادم على `0.0.0.0` (حاوية) + إعداد Vitest (`jsdom` · `testTimeout: 20s` كاشفَ تعليق لا ميزانيةَ أداء) |
 | `eslint.config.js` | قواعد TypeScript + `react-hooks` + منع `dangerouslySetInnerHTML` وإسناد `innerHTML` بالصياغة (`SEC-015`) + `no-console` |

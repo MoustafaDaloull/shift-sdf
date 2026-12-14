@@ -3,7 +3,7 @@ document_type: Architecture Template
 framework: Shift SDF
 file: standards/architecture-template.md
 title: المعمارية التقنية المقترحة
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/03-development/architecture.md
 language: ar
@@ -852,7 +852,7 @@ Monitoring
 | Idempotency | `EP-IDEM-001..002` + `api-design-standard.md` + `CS-025` — مفتاح إلزامي لكل عملية مالية | `{{STATUS}}` |
 | معالجة التزامن (Concurrency Control) | `EP-CONC-001..002` + `CS-026` — قفل صريح (`lockForUpdate`) | `{{STATUS}}` |
 | Caching Strategy التفصيلية | Redis معتمد **كتقنية**؛ استراتيجية التخزين المؤقت لكل موديول (المفاتيح · الإبطال · مدة الصلاحية) تُكتب بقرار لكل موديول ولا تُعمَّم | `{{STATUS}}` — `OPEN` افتراضيًا |
-| Correlation ID / Structured Logging | `Correlation ID` مُعرَّف (`AUD-003` · `EP-OBS-004`). `Structured Logging` العام بلا معيار مستقل | `{{STATUS}}` |
+| Correlation ID / Structured Logging | `Correlation ID` مُعرَّف باسم واحد `trace_id` (`X-Trace-Id`؛ `API-021` · `AUD-003` · `EP-OBS-004`). `Structured Logging` العام بلا معيار مستقل | `{{STATUS}}` |
 
 ---
 
@@ -911,6 +911,7 @@ Monitoring
 | الإصدار | التاريخ | التغيير | الحالة |
 |---|---|---|---|
 | 0.1.0 | — | extracted from the reference project | DRAFT |
+| 0.1.1 | 2026-12-14 | Shift SDF 0.2.5 — معرّف الارتباط موحَّد على `trace_id` | DRAFT |
 
 ---
 

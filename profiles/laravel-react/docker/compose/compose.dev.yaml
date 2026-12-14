@@ -32,8 +32,13 @@ services:
     ports:
       # Host 8080 rather than 80: binding a privileged port needs elevation on
       # some setups, and 80 is frequently already taken on a developer machine
-      # by IIS or another local stack.
-      - "${NGINX_PORT:-8080}:80"
+      # by IIS or another local stack. The container side is 8080 too: the image
+      # is nginx-unprivileged, which cannot bind a port below 1024.
+      #
+      # Bound to 127.0.0.1 like MySQL and Redis below (Shift SDF 0.2.5): on
+      # 0.0.0.0 the development API — debug mode on, a dummy APP_KEY — was
+      # reachable from every machine on the same LAN or café Wi-Fi.
+      - "127.0.0.1:${NGINX_PORT:-8080}:8080"
     volumes:
       # Read-only: Nginx serves static files from public/ and must never be able
       # to write into the source tree. If an upload needs to land in public/, it
@@ -196,8 +201,9 @@ services:
     # SPA talks to the API over HTTP like any other client.
     networks: [frontend]
     ports:
-      # Vite's dev server and HMR websocket share this port.
-      - "${VITE_PORT:-5173}:5173"
+      # Vite's dev server and HMR websocket share this port. 127.0.0.1 for the
+      # same reason as nginx above: the dev server serves the source tree.
+      - "127.0.0.1:${VITE_PORT:-5173}:5173"
     volumes:
       - ./frontend:/app:cached
       # Same rationale as backend-vendor: node_modules must stay in the Linux
@@ -216,6 +222,11 @@ services:
       CHOKIDAR_USEPOLLING: ${CHOKIDAR_USEPOLLING:-true}
       # Baked into the bundle at build time; points the SPA at the local API.
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+      # The API as the Playwright integration project reaches it from INSIDE
+      # this container: by service name, on nginx's container port (8080 since
+      # the image became nginx-unprivileged). Passed explicitly because a value
+      # in .env reaches Compose, not the container.
+      INTEGRATION_API_BASE_URL: ${INTEGRATION_API_BASE_URL:-http://nginx:8080}
 
   # ===========================================================================
   # MYSQL

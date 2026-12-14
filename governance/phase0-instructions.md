@@ -2,7 +2,7 @@
 document_type: Framework Instructions
 framework: Shift SDF
 file: governance/phase0-instructions.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/CLAUDE-PHASE0.md
 language: ar
@@ -12,7 +12,7 @@ generalization: reviewed
 # {{PROJECT_NAME}} — إطار المرحلة الأولى لتحليل المنتج ومواصفات واجهات المستخدم
 
 **اسم الملف:** `governance/phase0-instructions.md`
-**الإصدار:** 0.1.0
+**الإصدار:** 0.1.1
 **النطاق:** المرحلة الأولى فقط — تحليل المنتج وإعداد مواصفات واجهات المستخدم
 **الحالة:** تعليمات التشغيل الحاكمة لـ Phase 0 — تُفعَّل عند إنتاج مخرج تحليلي أو مواصفة شاشة، وتبقى مرجعًا لا يُعدَّل ولا يُحذف بعد اعتماد المرحلة
 **لغة العمل:** العربية هي اللغة الرئيسية. تستخدم الإنجليزية فقط للمعرّفات وأسماء الملفات والمصطلحات التقنية عند الحاجة.
@@ -123,15 +123,12 @@ Deployment
 
 قبل تخطيط أو تعديل أي موديول، اقرأ الملفات المحلية ذات الصلة.
 
-استخدم ترتيب الأولوية التالي عند حسم أي مطلب أو تعارض:
+ترتيب الأولوية عند حسم أي مطلب أو تعارض **واحد ومعرَّف في `PROJECT-BASELINE.md` §11** (تثبيتٌ لسلّم الدستور §3 بمسارات المشروع) — لا يُعتمد ترتيب ثانٍ. وما يخصّ هذه المرحلة منه، بالترتيب نفسه:
 
-1. تعليمات `{{OWNER}}` الحالية والقرارات المعتمدة في `project-decisions.md`.
-2. وثيقة BRD.
-3. سجل الأسئلة والإجابات المعتمدة.
-4. سجل الموديولات `{{MODULE_REGISTRY}}`.
-5. الوثائق التشغيلية المتخصصة.
-6. مقترح التنفيذ وخارطة الطريق.
-7. العقد، ويستخدم فقط لتأكيد النطاق المتعاقد عليه ومراحل التسليم.
+1. قرارات `{{OWNER}}` المعتمدة في `project-decisions.md` (والأسئلة والإجابات المعتمدة مدمجة فيه).
+2. وثائق المنتج: BRD · المعجم · قواعد العمل العالمية · سجل الموديولات `{{MODULE_REGISTRY}}` · الوثائق التشغيلية المتخصصة.
+
+ومقترح التنفيذ وخارطة الطريق والعقد **مراجع خارج السلّم**: الأول مرجع تقني لا يغيّر BRD، والعقد لتأكيد النطاق المتعاقد عليه ومراحل التسليم فقط.
 
 عند وجود تعارض بين مرجعين، اتبع المرجع الأعلى أولوية، وسجل التعارض أو القرار المتأثر في:
 
@@ -151,7 +148,7 @@ Deployment
 │   └── business-rules-global.md
 │
 ├── 01-modules/
-│   └── [MODULE-CODE]/
+│   └── [module-name]/          (اسم الموديول الكامل بالشرطات — identifier-scheme §4)
 │       ├── requirements.md
 │       ├── business-rules.md
 │       ├── user-flows.md
@@ -161,6 +158,7 @@ Deployment
 │       │   ├── SCR-[MODULE-CODE]-001.md
 │       │   ├── SCR-[MODULE-CODE]-002.md
 │       │   └── ...
+│       └── module-readiness-review.md   (مراجعة جاهزية الموديول — في مجلده لا في 99-quality)
 │
 ├── 02-design/
 │   └── design-system.md
@@ -171,8 +169,7 @@ Deployment
     ├── requirements-quality-gate.md
     ├── business-rules-quality-gate.md
     ├── user-flows-quality-gate.md
-    ├── screen-quality-gate.md
-    └── module-readiness-review.md
+    └── screen-quality-gate.md
 ```
 
 ## التعامل مع الملفات غير المتوفرة
@@ -241,7 +238,7 @@ Deployment
 | الملف الشخصي ووثائق التوثيق | `MOD-??` |
 | رفع الوسائط والملفات | `MOD-??` |
 | البحث والفلترة | `MOD-??` |
-| المدفوعات، العربون، التأمين، العمولات | `MOD-??` |
+| المدفوعات، الودائع والضمانات (إن وُجدت في المجال)، العمولات | `MOD-??` |
 | الإشعارات | `MOD-??` |
 | عمليات الإدارة | `MOD-??` |
 | Audit Log | `MOD-??` |
@@ -418,7 +415,7 @@ requirements.md، business-rules.md، user-flows.md، screen-inventory.md، perm
 
 لا تخترع قرارًا عندما يؤثر على:
 
-- الأموال أو الرسوم أو العمولات أو العربون أو التأمين أو الاسترداد.
+- الأموال أو الرسوم أو العمولات أو الودائع والضمانات (إن وُجدت في المجال) أو الاسترداد.
 - المسؤولية القانونية.
 - وصول المستخدم أو صلاحياته.
 - الملكية أو نقل الملكية.
@@ -437,13 +434,14 @@ requirements.md، business-rules.md، user-flows.md، screen-inventory.md، perm
 /docs/00-product/project-decisions.md
 ```
 
-باستخدام إحدى الحالات التالية:
+باستخدام إحدى الحالات التالية (والجدول الكامل للحالات — ومنها `معلَّق` — في `project-decisions.md` §3؛ لا تُستعمل حالة خارجه):
 
 ```text
 مفتوح
 معتمد
 مرفوض
-مؤجل
+مؤجَّل
+معلَّق
 ```
 
 ---
@@ -946,7 +944,7 @@ STATUS = BLOCKED
 | `business-rules.md` | `business-rules-quality-gate.md` |
 | `user-flows.md` | `user-flows-quality-gate.md` |
 | `screen-inventory.md` و`permission-matrix.md` و`screens/ (ملفات مواصفات الشاشات)` | `screen-quality-gate.md` |
-| مراجعة جاهزية الموديول | `module-readiness-review.md` |
+| مراجعة جاهزية الموديول | `docs/01-modules/[module-name]/module-readiness-review.md` — تقرير في مجلد الموديول (قالبه `templates/module/module-readiness-review.md`) لا في `99-quality` |
 
 ## في حال عدم توفر بوابة الجودة كملف منفصل
 
@@ -1363,19 +1361,14 @@ STATUS = APPROVED
 
 ---
 
-إذا كانت جميع النتائج PASS
+الحكم النهائي بمفردات بوابات الجودة (`templates/quality-gates/README.md` §4) وحدها:
 
-أصدر:
-
-STATUS = APPROVED
-
-إذا وجد أي عنصر Critical
-
-أصدر:
-
-STATUS = BLOCKED
-
-ولا تعتمد الموديول.
+| الحالة | الحكم |
+|---|---|
+| جميع النتائج PASS | `STATUS = APPROVED` |
+| أي عنصر Critical | `STATUS = BLOCKED` — ولا تعتمد الموديول |
+| High، أو Medium، بلا Critical | `STATUS = NEEDS_REVISION` |
+| Medium وحدها (لا Critical ولا High) بخطة معالجة اعتمدها `{{OWNER}}` | `STATUS = CONDITIONAL_REVIEW` |
 
 ## تقرير جاهزية الموديول
 
@@ -1411,10 +1404,12 @@ STATUS = APPROVED
 أو:
 
 ```text
-STATUS = CONDITIONALLY_APPROVED
 STATUS = BLOCKED
 STATUS = NEEDS_REVISION
+STATUS = CONDITIONAL_REVIEW
 ```
+
+(والنتيجة `READY` تقابل `APPROVED` · `CONDITIONALLY READY` تقابل `CONDITIONAL_REVIEW` · `NOT READY` تقابل `BLOCKED` أو `NEEDS_REVISION`.)
 ```
 
 ---
@@ -1497,4 +1492,5 @@ MOD-XX — {{MODULE_NAME}}
 
 | الإصدار | التغيير |
 |---|---|
+| 0.1.1 | 2026-12-14 · Shift SDF 0.2.5 — مراجعة السلامة: §2 يُحيل إلى سلّم `PROJECT-BASELINE.md` §11 · مجلد الموديول `[module-name]` ومراجعة الجاهزية في مجلده · حكم التدقيق النهائي بمفردات بوابات الجودة · تعميم «العربون/التأمين» |
 | 0.1.0 | استُخلص من المشروع المرجعي وعُمِّم — إطار Phase 0 للتحليل ومواصفات واجهات المستخدم |

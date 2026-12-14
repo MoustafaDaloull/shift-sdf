@@ -32,19 +32,23 @@
 # -----------------------------------------------------------------------------
 # 1. SECRETS — never in a build context, under any circumstance
 # -----------------------------------------------------------------------------
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-*.p12
-*.pfx
-*.crt
-*.cert
-credentials*
-service-account*
-secrets*
-gha-creds-*.json
+# `**/` on every pattern (Shift SDF 0.2.5). A .dockerignore pattern without it
+# matches at the context ROOT only, so `backend/.env`, `frontend/.env.local` or
+# a key under `backend/storage/` entered the context — and `COPY backend/ ./`
+# in the PHP production stage baked them into an image layer.
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.crt
+**/*.cert
+**/credentials*
+**/service-account*
+**/secrets*
+**/gha-creds-*.json
 
 # -----------------------------------------------------------------------------
 # 2. VERSION CONTROL AND TOOLING
@@ -88,6 +92,13 @@ backend/storage/framework/cache/**
 backend/storage/framework/sessions/**
 backend/storage/framework/views/**
 backend/storage/logs/**
+# User uploads and anything else the app wrote locally (Shift SDF 0.2.5): local
+# test files, private documents, generated reports. Only the CONTENTS are
+# excluded; the production stage of docker/php/Dockerfile recreates the
+# directory structure itself (`mkdir -p storage/app/public ...`), and the
+# `.gitignore` placeholders are re-allowed so the tree keeps its shape.
+backend/storage/app/**
+!backend/storage/app/**/.gitignore
 backend/bootstrap/cache/*.php
 backend/.phpunit.result.cache
 backend/.phpunit.cache/
@@ -122,11 +133,13 @@ desktop.ini
 # -----------------------------------------------------------------------------
 # 8. LOGS, DUMPS, AND LOCAL DATABASES
 # -----------------------------------------------------------------------------
-*.log
-*.sql
-*.dump
-*.sqlite
-*.db
+# `**/` for the same reason as section 1: root-only patterns let
+# backend/storage/logs/*.log siblings and a local database/database.sqlite in.
+**/*.log
+**/*.sql
+**/*.dump
+**/*.sqlite
+**/*.db
 # Re-allowed: initialisation scripts are source, not data. They are mounted at
 # runtime rather than copied into an image, but keeping them in the context
 # means a future Dockerfile can bake them in without another change here.

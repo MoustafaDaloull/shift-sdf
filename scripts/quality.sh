@@ -28,6 +28,7 @@
 #   أو QG_INCLUDE_SUSPENDED=1 في البيئة. ولتشغيل واحدةٍ منها وحدها يكفي اسمها:
 #       bash scripts/quality.sh fe-unit|fe-e2e|fe-a11y|integration|tests|coverage
 #   وبوابة يدويّة (MANUAL_ONLY_GATES) لا تعود بأي عَلَم — بأمرها المفرد وحده.
+#   وكلتا القائمتين تشترط مرجع قرار مسجَّلًا (`DEC-…`) وإلا خرج السكربت بـ`2`.
 #
 #   CI planning — only automatically enabled stages are listed:
 #       bash scripts/quality.sh --list-shards      JSON job names (`core` today)
@@ -77,14 +78,16 @@ STAGE=""
 # ── البوابات المُوقفة بقرار — من الإعداد لا من هذا الملف ──────────────────────
 # الافتراضي في الإطار: كل بوابة مفعَّلة. الإيقاف قرارٌ مُعلَنٌ قابلٌ للعكس يُكتب
 # في `SUSPENDED_GATES` (تعود بعَلَم) أو `MANUAL_ONLY_GATES` (بأمرها المفرد وحده)،
-# ويحمل مرجعه في `SUSPENSION_DECISION`.
+# ويحمل مرجعه في `SUSPENSION_DECISION` (للمُوقفة) و`MANUAL_ONLY_DECISION` (لليدويّة).
 #
 # ولا شيء يُحذف ولا يُعطَّل بالإيقاف: الدوالُّ في موضعها، والأوامرُ المفردة تعمل،
 # والتكوينُ والعتباتُ وخطوطُ الأساس كما هي — فالعودةُ سطرٌ واحد في الإعداد.
 # وهذا هو الفرقُ الذي تحرسه المبادئ غير القابلة للتفاوض بين **مُوقفةٍ بقرار**
 # و**متخطّاةٍ صمتًا**: الأولى تُعلن نفسَها في كل تشغيلة، والثانية تكذب.
 INCLUDE_SUSPENDED="${QG_INCLUDE_SUSPENDED:-0}"
+INCLUDE_SUSPENDED_FLAG=0   # العَلَم الصريح وحده — البيئة لا تُعيد مُوقفةً في وضع CI
 SUSPENDED_COUNT=0
+MANUAL_COUNT=0
 
 KNOWN_STAGES="sync fmt stan arch scenario routes fe-static i18n fe-unit fe-e2e fe-visual fe-a11y secrets audit openapi integration tests coverage"
 
@@ -108,6 +111,21 @@ for _g in $SUSPENDED_GATES $MANUAL_ONLY_GATES; do
     fi
 done
 
+# والإيقاف — مؤقّتًا كان أو يدويًّا — قرارٌ مسجَّل لا عادة (Shift SDF 0.2.5):
+# قائمةٌ غير فارغة بلا معرّف قرار (`DEC-<AREA>-<NNN>`) في مرجعها خروجٌ بـ`2`.
+# فالبوابة اليدويّة لم تعد حالةً ثالثة بلا مرجع: تُعامَل كالمُوقفة تمامًا.
+# ومرجع اليدويّة إن تُرك فارغًا يرث مرجع الإيقاف (توافقًا مع ما قبل 0.2.5).
+: "${MANUAL_ONLY_DECISION:=${SUSPENSION_DECISION:-}}"
+_DEC_ID_RE='DEC-[A-Z][A-Z0-9-]*[0-9]'
+if [ -n "${SUSPENDED_GATES// /}" ] && ! [[ "${SUSPENSION_DECISION:-}" =~ $_DEC_ID_RE ]]; then
+    printf '\033[31m%s\033[0m\n' "shift.env: SUSPENDED_GATES=«$SUSPENDED_GATES» بلا معرّف قرار في SUSPENSION_DECISION («${SUSPENSION_DECISION:-}») — المطلوب DEC-<AREA>-<NNN>"
+    exit 2
+fi
+if [ -n "${MANUAL_ONLY_GATES// /}" ] && ! [[ "$MANUAL_ONLY_DECISION" =~ $_DEC_ID_RE ]]; then
+    printf '\033[31m%s\033[0m\n' "shift.env: MANUAL_ONLY_GATES=«$MANUAL_ONLY_GATES» بلا معرّف قرار في MANUAL_ONLY_DECISION («$MANUAL_ONLY_DECISION») — المطلوب DEC-<AREA>-<NNN>"
+    exit 2
+fi
+
 # ── إسناد البوابة إلى مهمة CI (0.2.3 · L-056) ────────────────────────────────
 # بوابةٌ غيرُ مذكورةٍ هنا تعمل في `core` — والافتراضيُّ أن `GATE_SHARDS` فارغة،
 # فالسلوكُ عندئذٍ هو سلوكُ ما قبل هذه النسخة **حرفًا بحرف**: مهمةٌ واحدة.
@@ -116,11 +134,20 @@ done
 # المسار؛ وعشرُ مهامٍّ إحداها تلتهم 60٪ لا تُقصّره شيئًا — زمنُ المصفوفة هو
 # زمنُ أطولِ مهمةٍ فيها، لا متوسطُها. فالقاعدة: **افرِد المقيسَ الأكبر وحدَه.**
 #
-# الصيغة في `shift.env`:  GATE_SHARDS="heavy:fe-e2e,fe-visual  slow:coverage"
+# الصيغة في `shift.env`:  GATE_SHARDS="heavy:fe-e2e,fe-visual  slow:tests,coverage"
 # — كلماتٌ مفصولةٌ بمسافات، كلٌّ `<اسم المهمة>:<معرّفات بوابات بفواصل>`.
 #
 # وإعدادٌ لا يُفهم لا يمرّ صامتًا، كما في قائمة الإيقاف أعلاه: معرّفٌ مكتوبٌ
 # خطأً كان سيترك البوابةَ في `core` **ويُقرأ إسنادًا**، فتظنّ أنك قسمتَ ولم تقسم.
+# وكذلك (0.2.5): اسمُ مهمةٍ خارج `[a-z0-9_-]` (يُكسر مصفوفة JSON في CI)، وقائمةٌ
+# فارغة `job:`، وبوابةٌ مُسنَدةٌ إلى مهمتين (كانت الأولى تغلب صمتًا) — كلُّها `2`.
+#
+# QG_JOIN: بوابةٌ تقرأ ناتجَ أخرى تعمل في مهمتها حتمًا — `coverage` تقرأ تقرير
+# Clover الذي تكتبه `tests` على قرص **المهمة نفسها**. فالمنضمّةُ تتبع مرساتها
+# في كل إسناد، وإسنادُها صراحةً إلى غير مهمة مرساتها خروجٌ بـ`2`: كان CI يُحمِّر
+# دائمًا (تقريرٌ غائب)، ومحليًّا يقرأ تقريرًا بائتًا من تشغيلةٍ سابقة فيُخضِّر.
+declare -A QG_JOIN=([coverage]=tests)
+declare -A GATE_JOB=()
 for _e in ${GATE_SHARDS:-}; do
     case "$_e" in
         *:*) ;;
@@ -129,6 +156,12 @@ for _e in ${GATE_SHARDS:-}; do
     _sname="${_e%%:*}"
     if [ -z "$_sname" ]; then
         printf '\033[31m%s\033[0m\n' "shift.env: GATE_SHARDS: «$_e» بلا اسم مهمة"; exit 2
+    fi
+    if ! [[ "$_sname" =~ ^[a-z0-9_-]+$ ]]; then
+        printf '\033[31m%s\033[0m\n' "shift.env: GATE_SHARDS: اسم المهمة «$_sname» — المسموح [a-z0-9_-] فقط"; exit 2
+    fi
+    if [ -z "${_e#*:}" ]; then
+        printf '\033[31m%s\033[0m\n' "shift.env: GATE_SHARDS: «$_e» بلا بوابات بعد «:»"; exit 2
     fi
     _old_ifs="$IFS"; IFS=','
     for _gi in ${_e#*:}; do
@@ -141,9 +174,21 @@ for _e in ${GATE_SHARDS:-}; do
             printf '\033[31m%s\033[0m\n' "shift.env: GATE_SHARDS: QG-SYNC لا تُسنَد — تعمل في كل مهمة (قفل التشغيلة)"
             exit 2
         fi
+        if [ -n "${GATE_JOB[$_gi]:-}" ]; then
+            printf '\033[31m%s\033[0m\n' "shift.env: GATE_SHARDS: «$_gi» مُسنَدة إلى مهمتين («${GATE_JOB[$_gi]}» و«$_sname»)"
+            exit 2
+        fi
+        GATE_JOB[$_gi]="$_sname"
         IFS=','
     done
     IFS="$_old_ifs"
+done
+for _j in "${!QG_JOIN[@]}"; do
+    _anchor="${QG_JOIN[$_j]}"
+    if [ -n "${GATE_JOB[$_j]:-}" ] && [ "${GATE_JOB[$_j]}" != "${GATE_JOB[$_anchor]:-core}" ]; then
+        printf '\033[31m%s\033[0m\n' "shift.env: GATE_SHARDS: «$_j» تقرأ ناتج «$_anchor» فتعمل في مهمتها («${GATE_JOB[$_anchor]:-core}») لا في «${GATE_JOB[$_j]}»"
+        exit 2
+    fi
 done
 
 # معرّفُ البوابة الجاري توجيهها — يضعه `gate` ويقرؤه `_shard_of`. الأوامر
@@ -151,20 +196,11 @@ done
 # وهو الصحيح: لا مصفوفةَ في تشغيلةٍ مفردة أصلًا.
 QG_GATE_ID=""
 
-_shard_of() { # -> اسم المهمة التي تحمل البوابة الجارية
-    local entry name ids gi old_ifs
-    [ -n "$QG_GATE_ID" ] || { printf 'core'; return 0; }
-    for entry in ${GATE_SHARDS:-}; do
-        name="${entry%%:*}"
-        old_ifs="$IFS"; IFS=','
-        for gi in ${entry#*:}; do
-            IFS="$old_ifs"
-            if [ "$gi" = "$QG_GATE_ID" ]; then printf '%s' "$name"; return 0; fi
-            IFS=','
-        done
-        IFS="$old_ifs"
-    done
-    printf 'core'
+_shard_of() { # -> اسم المهمة التي تحمل البوابة الجارية (المنضمّة تتبع مرساتها)
+    local id="$QG_GATE_ID"
+    [ -n "$id" ] || { printf 'core'; return 0; }
+    id="${QG_JOIN[$id]:-$id}"
+    printf '%s' "${GATE_JOB[$id]:-core}"
 }
 
 # ── CI shards ─────────────────────────────────────────────────────────────────
@@ -172,14 +208,13 @@ _shard_of() { # -> اسم المهمة التي تحمل البوابة الجا
 # sequence and records each active gate's job (`core` unless GATE_SHARDS moves it). Suspended gates are
 # omitted unless a human explicitly passes `--include-suspended` locally, so
 # CI can never reactivate a suspended gate by implication. `--shard=<name>`
-# executes only that job's stages. QG_JOIN keeps a stage in the job of the
-# stage whose output it reads.
+# executes only that job's stages. QG_JOIN (declared with the GATE_SHARDS
+# validation above) keeps a stage in the job of the stage whose output it reads.
 QG_MODE="run"      # run | list
 QG_SHARD=""        # empty = not sharded: every stage runs as it always has
 QG_SHARDS=()       # list mode: the jobs, in sequence order
 PARALLEL_COUNT=0   # stages this job left to a parallel job
 EXECUTED_COUNT=0   # stages this job actually ran
-declare -A QG_JOIN=([stage_coverage]=stage_tests)
 
 # ── قفل التشغيلة الواحدة — من يحمله ومتى يُطلَق ──────────────────────────────
 # القفل يُؤخذ في `sync-check.sh` (`QG-SYNC`)، لكنه لو أُطلق هناك أيضًا لعاش
@@ -190,9 +225,12 @@ declare -A QG_JOIN=([stage_coverage]=stage_tests)
 #
 # فصاحب القفل هو **هذه** العملية، وتمتدّ حياته بامتداد التشغيلة. والإطلاق
 # مشروطٌ بالملكية — تشغيلةٌ تسقط لأن غيرها يحمل القفل لا تنتزعه وهي تخرج.
+# ومسارُه مجلدُ git **لهذه الشجرة** (`--absolute-git-dir`) — كما في sync-check.sh:
+# في شجرة عمل مضافة `.git` ملفٌّ، ومسارٌ تحته لا يُنشأ ولا يُطلَق.
 export QUALITY_RUN_PID="$$"
+RUN_LOCK_DIR="$(git rev-parse --absolute-git-dir 2>/dev/null || printf '%s' "$ROOT/.git")/quality-run.lock"
 release_run_lock() {
-    local d="$ROOT/.git/quality-run.lock"
+    local d="$RUN_LOCK_DIR"
     if [ -f "$d/pid" ] && [ "$(cat "$d/pid" 2>/dev/null)" = "$$" ]; then
         rm -rf "$d"
     fi
@@ -241,7 +279,8 @@ head2()  { printf '\n\033[1m▸ %s\033[0m\n' "$1"; }
 dim()    { printf '\033[2m%s\033[0m\n' "$1"; }
 
 require_php_container() {
-    if ! $DC ps "$PHP_SERVICE" --status running >/dev/null 2>&1; then
+    # `ps <svc> --status running` يخرج بـ0 ولو لم يعمل شيء — فالحكم بالمعرّفات.
+    if [ -z "$($DC ps -q --status running "$PHP_SERVICE" 2>/dev/null)" ]; then
         red "حاوية $PHP_SERVICE متوقفة — شغّل: docker compose ... up -d"
         exit 2
     fi
@@ -257,7 +296,7 @@ require_node_container() {
         yellow "  —  N/A مُعلَنة — لا تطبيق في $FRONTEND_DIR/ بعد"
         return 1
     fi
-    if ! $DC ps "$NODE_SERVICE" --status running >/dev/null 2>&1; then
+    if [ -z "$($DC ps -q --status running "$NODE_SERVICE" 2>/dev/null)" ]; then
         red "حاوية $NODE_SERVICE متوقفة — شغّل: docker compose ... up -d $NODE_SERVICE"
         exit 2
     fi
@@ -281,7 +320,7 @@ declare_disabled() {
 # كي لا يضطرّ قارئُ المخرَج إلى فتح هذا الملف ليعرف كيف يُشغّل ما رآه مُوقفًا.
 run_or_suspended() {
     local label="$1" decision="$2" note="$3"; shift 3
-    local key="${QG_JOIN[$1]:-$1}"
+    local key; key="$(_shard_of)"
     if [ "$QG_MODE" = "list" ]; then
         # Suspended gates stay suspended in CI too. List only stages that this
         # automatic sequence is actually authorised to run.
@@ -415,7 +454,8 @@ gate() {
     QG_GATE_ID="$id"
     if _in_list "$id" "$MANUAL_ONLY_GATES"; then
         [ "$QG_MODE" = "list" ] && return 0
-        declare_disabled "$label" "$SUSPENSION_DECISION" "يدويًّا فقط: bash scripts/quality.sh $id — لا تعود بـ--include-suspended"
+        declare_disabled "$label" "$MANUAL_ONLY_DECISION" "يدويًّا فقط: bash scripts/quality.sh $id — لا تعود بـ--include-suspended"
+        MANUAL_COUNT=$((MANUAL_COUNT + 1))
         return 0
     fi
     if _in_list "$id" "$SUSPENDED_GATES"; then
@@ -541,6 +581,13 @@ stage_i18n() {
         yellow "  N/A — لا مجلد ترجمة ($locales): مشروع بلغة واحدة. للفرض: I18N_GATE=on"
         return 0
     fi
+    # البوابة مطبَّقة (مجلد الترجمة موجود) ولا نقطة دخول مُعلَنة: إعدادٌ ناقص
+    # لا «لا شيء يُفحص» — فحصُ مجموعةٍ فارغة خضرةٌ كاذبة. خروجٌ بـ`2` كأي إعدادٍ
+    # لا يُفهم (ونظيرُه حاويةٌ متوقفة في require_php_container).
+    if [ -z "${I18N_CLIENT_ENTRIES// /}" ]; then
+        red "  I18N_CLIENT_ENTRIES فارغة في shift.env — سمِّ نقاط دخول تطبيق العملاء (globs تحت $FRONTEND_SRC)"
+        exit 2
+    fi
     require_node_container || return 0
     local baseline="$I18N_BASELINE_FILE"
     if [ ! -f "$baseline" ]; then
@@ -560,12 +607,22 @@ stage_i18n() {
 }
 
 # The gate's configuration as one JSON object (values from shift.env). Paths
-# are relative to the frontend root as mounted in the container.
+# are relative to the frontend root as mounted in the container. EVERY value
+# goes through _json_str — escaping only one of them left a `"` or `\` in any
+# other value free to break the object (0.2.5).
+_json_str() { # -> the value as a JSON string literal (\ and " escaped)
+    local v="$1"
+    v="${v//\\/\\\\}"
+    v="${v//\"/\\\"}"
+    printf '"%s"' "$v"
+}
 _i18n_config_json() {
     local src="${FRONTEND_SRC#"$FRONTEND_DIR"/}"
-    printf '{"src":"%s","locales":"%s","primary":"%s","secondary":"%s","entries":"%s","excludeRegex":"%s","translateFn":"%s"}' \
-        "$src" "$src/$I18N_LOCALES_SUBDIR" "$I18N_PRIMARY_LOCALE" "$I18N_SECONDARY_LOCALE" \
-        "$I18N_CLIENT_ENTRIES" "$(printf '%s' "$I18N_EXCLUDE_REGEX" | sed 's/\\/\\\\/g; s/"/\\"/g')" "$I18N_TRANSLATE_FN"
+    printf '{"src":%s,"locales":%s,"primary":%s,"secondary":%s,"entries":%s,"excludeRegex":%s,"translateFn":%s}' \
+        "$(_json_str "$src")" "$(_json_str "$src/$I18N_LOCALES_SUBDIR")" \
+        "$(_json_str "$I18N_PRIMARY_LOCALE")" "$(_json_str "$I18N_SECONDARY_LOCALE")" \
+        "$(_json_str "$I18N_CLIENT_ENTRIES")" "$(_json_str "$I18N_EXCLUDE_REGEX")" \
+        "$(_json_str "$I18N_TRANSLATE_FN")"
 }
 
 # ── GATE-FE-02 — component tests ─────────────────────────────────────────────
@@ -732,7 +789,7 @@ stage_openapi() {
     # own stayed empty — and a fresh tree hits this message on its very first
     # run, because an isolated stack starts with an EMPTY dev database.
     pending="$($PHP_EXEC "cd $PHP_WORKDIR && php artisan migrate:status --pending" 2>&1)"
-    if ! printf '%s' "$pending" | grep -qi 'No pending migrations'; then
+    if ! grep -qi 'No pending migrations' <<<"$pending"; then
         printf '%s\n' "$pending" | tail -12
         red "  هجرات معلّقة — مخطط قاعدة التطوير متأخر عن الكود"
         red "  المولِّد سيشتقّ الأنواع من مخطط ناقص ويُنتج تحذيرًا مُضلِّلًا"
@@ -750,11 +807,13 @@ stage_openapi() {
         return 1
     fi
 
-    if printf '%s' "$out" | grep -qi 'warning'; then
+    # herestring لا أنبوب: `grep -q` يخرج عند أول تطابق، و`printf` على مخرَجٍ
+    # كبير يتلقّى SIGPIPE فيصير رمز الأنبوب 141 تحت pipefail — فيُقرأ «لا تحذير».
+    if grep -qi 'warning' <<<"$out"; then
         printf '%s\n' "$out"
         red "  توليد OpenAPI أنتج تحذيرات — تُعامَل فشلًا (AS-002)"
         red "  التحذير يعني شكلًا لم يُشتقّ من الكود، أي حقلًا منشورًا بلا سند"
-        if printf '%s' "$out" | grep -qE 'VR00[12]'; then
+        if grep -qE 'VR00[12]' <<<"$out"; then
             yellow "  نمط VR001/VR002 غالبًا قاعدة بيانات مُهجَّرة ولم تُبذر: المولِّد يستدعي"
             yellow "  rules() أثناء التوليد، وبعض FormRequest تقرأ حدودها من جداول الإعداد"
             yellow "  وقت التشغيل (CS-004) فيرمي الاستدعاء إن كانت فارغة."
@@ -862,7 +921,7 @@ stage_tests() {
     #
     # `skipped` و`incomplete` غير مشمولين: لهما استعمال مشروع ومقصود، بخلاف
     # تحذير أو اختبار مشبوه.
-    if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -qiE 'Tests:.*(warning|risky)'; then
+    if [ "$rc" -eq 0 ] && grep -qiE 'Tests:.*(warning|risky)' <<<"$out"; then
         rc=1
         printf '%s\n' "$out"
         red "  المجموعة مرّت بتحذيرات — تُعامَل فشلًا (AS-002)"
@@ -911,7 +970,7 @@ stage_coverage() {
 _args=()
 for _a in "$@"; do
     case "$_a" in
-        --include-suspended|--all-gates) INCLUDE_SUSPENDED=1 ;;
+        --include-suspended|--all-gates) INCLUDE_SUSPENDED=1; INCLUDE_SUSPENDED_FLAG=1 ;;
         --list-shards) QG_MODE="list" ;;
         --shard=*) QG_SHARD="${_a#--shard=}" ;;
         *) _args+=("$_a") ;;
@@ -928,7 +987,9 @@ if [ "$QG_MODE" = "list" ] || [ -n "$QG_SHARD" ]; then
         exit 2
     fi
     # CI sharding must not silently reactivate a suspended gate. Manual
-    # --include-suspended remains available only when explicitly passed.
+    # --include-suspended remains available only when explicitly passed —
+    # QG_INCLUDE_SUSPENDED=1 inherited from the environment does not count here.
+    INCLUDE_SUSPENDED="$INCLUDE_SUSPENDED_FLAG"
     set -- --with-tests
 fi
 
@@ -1010,6 +1071,7 @@ case "${1:-all}" in
             red "  فشلت $FAILED بوابة"
             [ "$SUSPENDED_COUNT" -gt 0 ] && yellow "  ⏸  و$SUSPENDED_COUNT بوابةٍ مُوقفةٌ بقرار — لم تُشغَّل"
             [ "$PARALLEL_COUNT" -gt 0 ] && dim "  ⇉ و$PARALLEL_COUNT بوابةٍ في مهامّ CI موازية"
+            [ "$MANUAL_COUNT" -gt 0 ] && yellow "  ✋ منها يدويّة فقط ($MANUAL_ONLY_GATES) بقرار $MANUAL_ONLY_DECISION — بأمرها المفرد وحده"
             echo "════════════════════════════════════════════════════════════"
             exit 1
         fi
@@ -1022,6 +1084,9 @@ case "${1:-all}" in
         if [ "$SUSPENDED_COUNT" -gt 0 ]; then
             yellow "  ⏸  و$SUSPENDED_COUNT بوابةٍ مُوقفةٌ بقرار — لم تُشغَّل ولا تشملها الخضرةُ أعلاه"
             dim    "      لإعادتها: bash scripts/quality.sh --with-tests --include-suspended${MANUAL_ONLY_GATES:+  (لا تشمل اليدويّة: $MANUAL_ONLY_GATES — بأمرها المفرد وحده)}"
+        fi
+        if [ "$MANUAL_COUNT" -gt 0 ]; then
+            yellow "  ✋ منها يدويّة فقط ($MANUAL_ONLY_GATES) بقرار $MANUAL_ONLY_DECISION — لا تعود بعَلَم، بأمرها المفرد وحده"
         fi
         echo "════════════════════════════════════════════════════════════"
         ;;

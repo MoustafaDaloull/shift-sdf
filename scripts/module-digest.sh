@@ -61,7 +61,13 @@ MODULE=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --ids)  FILTER="$2"; shift 2 ;;
+        --ids)
+            # A missing value used to crash on `$2` under `set -u`.
+            if [ $# -lt 2 ] || [ -z "$2" ] || [ "${2#-}" != "$2" ]; then
+                printf 'الخيار --ids يحتاج قيمة (مثل: --ids API)\n' >&2
+                exit 2
+            fi
+            FILTER="$2"; shift 2 ;;
         --gaps) GAPS_ONLY=1; shift ;;
         -h|--help) sed -n '/^# Usage:/,/^# ====/p' "$0" | sed 's/^# \{0,2\}//;$d'; exit 0 ;;
         *) MODULE="$1"; shift ;;
@@ -244,7 +250,9 @@ printf '  الجداول: %s\n' "${TABLES:-- لا جدول}"
 ROUTE_FILES=$(grep -rlE "Route::prefix\('v[0-9]+/${LOWER}" "$BACKEND/app" --include='*.php' 2>/dev/null | sort -u)
 if [ -n "$ROUTE_FILES" ]; then
     for rf in $ROUTE_FILES; do
-        N=$(grep -cE "Route::(get|post|put|patch|delete)\(" "$rf" 2>/dev/null || printf '0')
+        # `|| N=0`, not `|| printf '0'` inside the substitution: grep -c already
+        # prints 0 on no match, and the fallback appended a second "0".
+        N=$(grep -cE "Route::(get|post|put|patch|delete)\(" "$rf" 2>/dev/null) || N=0
         printf '  المسارات: %s تصريحًا في %s\n' "$N" "$rf"
         grep -ohE "Route::prefix\('v[0-9]+/${LOWER}[^']*'" "$rf" 2>/dev/null \
             | sed -E "s/Route::prefix\('/    بادئة: /;s/'\$//" | sort -u

@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/quality-gates/README.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/99-quality/ (البروتوكول المشترك بين بوابات الجودة الأربع عشرة)
 language: ar
@@ -75,7 +75,7 @@ generalization: reviewed
 | حكم البوابة النهائي | `STATUS = APPROVED` · `STATUS = BLOCKED` · `STATUS = NEEDS_REVISION` · `STATUS = CONDITIONAL_REVIEW` |
 | نتيجة الجاهزية | `READY` · `CONDITIONALLY READY` · `NOT READY` |
 | حالة الملاحظة | `Open` · `Resolved` · `Accepted Risk` |
-| معرّف الملاحظة | `QG-[MODULE]-NNN` (بوابات الوثائق) · `DR-[MODULE]-NNN` (بوابة الجاهزية) |
+| معرّف الملاحظة | `GF-[MODULE]-NNN` في كل البوابات (بوابات الوثائق وبوابة الجاهزية سواء) — لا `QG-…` الذي يخصّ البوابات الآلية (`QG-<NAME>`) ولا `DR-…` |
 
 `STATUS = APPROVED` لا يُكتب إلا عند تحقق **كل** معايير الاعتماد النهائي في البوابة؛ وفي غير ذلك تُكتب الحالة المناسبة لا تُحذف.
 

@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/implementation/master-implementation-plan.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/03-development/implementation/master-implementation-plan.md
 language: ar
@@ -241,6 +241,7 @@ Project
 | `QG-SCENARIO` | تغطية السيناريوهات | `bash scripts/quality.sh scenario` | كل معرّف `TS-*` مسنود · عتبة `P1` | كل شريحة | المِثل |
 | `QG-ROUTES` | مسارات الواجهة (`GATE-FE-NN`) | `bash scripts/quality.sh routes` | كل مسار مسنود بصفّ في السجل المعتمد · تُعلن `N/A` ما دام لا ملف مسارات | كل شريحة واجهة | المِثل — مُثبتة بخروق |
 | `QG-FE-STATIC` | الفحص الساكن للواجهة (`GATE-FE-NN`) | `bash scripts/quality.sh fe-static` | صفر خطأ · صفر تحذير | المِثل | المِثل — مُثبتة بخرق |
+| `QG-I18N` | ترجمة الواجهة (`GATE-I18N`) — للمشروع ثنائي اللغة | `bash scripts/quality.sh i18n` | تطابق المفاتيح والمتغيرات بين اللغتين · لا نصّ حرفي فوق خط الأساس · الجملة الواحدة مفتاح واحد — وتُعلن `N/A` لمشروع بلغة واحدة (`I18N_GATE`) | كل شريحة واجهة | المِثل — مُثبتة بخرق |
 | `QG-FE-UNIT` | اختبار مكوّنات الواجهة | `bash scripts/quality.sh fe-unit` | كل الاختبارات خضراء | المِثل | المِثل — مُثبتة بخرق |
 | `QG-SECRETS` | كاشف الأسرار — الملفات المتعقَّبة | `bash scripts/quality.sh secrets` | نظيف | كل التزام | المِثل |
 | `QG-SECRETS-HIST` | كاشف الأسرار — **التاريخ كاملًا** | `bash scripts/secret-scan.sh --history` | نظيف | عند إغلاق شريحة | المِثل |
@@ -252,7 +253,7 @@ Project
 | `QG-INTEG` | التكامل مع الخلفية الحقيقية | `bash scripts/quality.sh integration` | تدفقات **بلا اعتراض شبكة** | مع `--with-tests` | المِثل |
 | `QG-TESTS` | اختبارات الخلفية في **حزمة معزولة** | `bash scripts/quality.sh tests` | `EXIT=0` بلا تحذيرات | كل شريحة | المِثل |
 | `QG-COVERAGE` | عتبات التغطية | `bash scripts/quality.sh coverage` | {{العتبات المعتمدة}} | مع `--with-tests` | المِثل |
-| `QG-CI` | خط التكامل | `push` إلى الفرع / طلب الدمج | تشغيل أخضر **برقمه** | كل شريحة | رقم التشغيل |
+| `QG-CI` | خط التكامل | طلب الدمج إلى `main` (`pull_request`) · ليليًّا على `main` (`schedule`) · يدويًّا قبل كل إصدار (`workflow_dispatch`) — ودفعة `main` (`push`) فقط إن غاب أحد شروط الليلية الثلاثة (§9.5(3) في تعليمات التنفيذ) | تشغيل أخضر **برقمه** | كل طلب دمج — بعد البوابة المحلية الكاملة | رقم التشغيل |
 | `QG-COMPOSE` | صحة حزمة الحاويات | `docker compose … up -d --wait` | كل الخدمات `healthy` | إقلاع بارد | المِثل |
 | `QG-CLONE` | إقلاع من نسخة نظيفة | اتباع وثيقة الإقلاع وحدها | لا خطوة غير موثَّقة | إغلاق التأسيسية وكل موجة | شاهد + سجل |
 

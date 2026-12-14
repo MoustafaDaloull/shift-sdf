@@ -3,7 +3,7 @@ document_type: Engineering Standard
 framework: Shift SDF
 file: standards/data-modeling-standard.md
 title: معيار النمذجة التقنية للبيانات
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/03-development/data-modeling-standard.md
 language: ar
@@ -410,7 +410,7 @@ UPDATE table SET value = :new_value WHERE id = :id AND value = :expected_value
 العمليات التي يجب أن تكون idempotent (`EP-IDEM-001`) تُحمى على مستوى قاعدة البيانات عبر:
 
 1. **Natural Key / Unique Constraint** (`EP-IDEM-002`): قيد تفرّد على الحقول التي تُعرِّف العملية بشكل طبيعي.
-2. **Idempotency Key**: عمود مخصص (`idempotency_key`) بقيد فريد — يُرسله المستهلك مع الطلب.
+2. **Idempotency Key**: جدول أو أعمدة مخصصة بقيد فريد على الثلاثي `(actor_id, route, idempotency_key)` لا على المفتاح وحده — يُرسله المستهلك مع الطلب. يُحفظ معه بصمة الطلب (`request_fingerprint`: hash لجسمه بعد التطبيع) والاستجابة ووقت الانتهاء (`expires_at`، TTL). البصمة المختلفة للمفتاح نفسه تُرفض ولا تُعاد استجابة مستدعٍ آخر أبدًا (`API-019`).
 3. **State Check**: شرط الحالة الحالية في جملة `WHERE` (يتقاطع مع `DMOD-012`).
 
 ### DMOD-030 — Deduplication Window
@@ -493,3 +493,4 @@ UPDATE table SET value = :new_value WHERE id = :id AND value = :expected_value
 | الإصدار | التاريخ | التغيير | الحالة |
 |---|---|---|---|
 | 0.1.0 | — | extracted from the reference project | DRAFT |
+| 0.1.1 | 2026-12-14 | Shift SDF 0.2.5 — `DMOD-029`: نطاق مفتاح منع التكرار `(actor_id, route, key)` مع بصمة الطلب وTTL | DRAFT |

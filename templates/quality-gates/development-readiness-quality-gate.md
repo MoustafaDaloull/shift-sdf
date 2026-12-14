@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/quality-gates/development-readiness-quality-gate.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/99-quality/development-readiness-quality-gate.md
 language: ar
@@ -54,6 +54,9 @@ data-model.md
 api-contracts.md
 user-stories.md
 test-scenarios.md
+traceability-matrix.md
+event-contracts.md          (إن كان الموديول يُنتج أحداثًا)
+notification-contracts.md   (إن كان الموديول يطلب إشعارات)
 ```
 
 ### مراجع عامة
@@ -92,6 +95,7 @@ glossary.md
 - [ ] `api-contracts.md` اجتاز `api-contract-quality-gate.md`.
 - [ ] `user-stories.md` اجتاز `user-stories-quality-gate.md`.
 - [ ] `test-scenarios.md` اجتاز `test-scenarios-quality-gate.md`.
+- [ ] `event-contracts.md` (إن وُجد) يستوفي قائمة `EVT-017`، و`notification-contracts.md` (إن وُجد) يستوفي قائمة `NTF-012`.
 - [ ] لا يوجد مخرج هندسي بحالة `NEEDS_REVISION` أو `BLOCKED`.
 
 ### 5.2 الاتساق وقابلية التتبع
@@ -103,6 +107,14 @@ glossary.md
 - [ ] كل عملية حساسة (مالية، صلاحيات، حالات) لها سيناريو اختبار.
 - [ ] المعرّفات والمصطلحات والحالات موحدة عبر جميع الملفات.
 - [ ] لا توجد عملية ظاهرة في ملف واحد فقط دون انعكاس في الملفات الأخرى.
+
+### 5.2B مصفوفة التتبع (`traceability-matrix.md`)
+
+- [ ] أبعاد التتبع الإلزامية كلها حاضرة بجداولها: `FR → All` · `BR → TS` · `Flow → All` · `Screen → All` · `AC-SCR → TS` · `API → All` · `Table → All` · `State Machine → BR/TS` · `Audit → BR/TS` · الإحصائيات الإجمالية.
+- [ ] كل صفّ يحمل معرّفه `TM-[MODULE]-###`، وكل معرّف مذكور فيه مسكوك فعلًا في وثيقته (لا معرّف مُخترَع في المصفوفة).
+- [ ] **لا نسبة 100% بلا صفوف:** كل نسبة في الإحصائيات تُعاد حسابًا من صفوف البُعد نفسه، وبُعدٌ بلا صفوف يُكتب «0/N» أو `N/A` بسببه — لا 100% مجمَّلة.
+- [ ] كل عنصر بلا صفّ مسجَّل فجوةً في قسم الملاحظات بتصنيفها.
+- [ ] **طبقة التنفيذ** (إن بدأ التنفيذ): لكل شريحة قسم «التنفيذ ⟵ المعرّف الهندسي» يربط كل `CMP-*` بمعرّف هندسي مسكوك، مع قسمَي «ما لم يُبنَ عمدًا وسندُه» و«التعارضات المُستجدّة».
 
 ### 5.3 النطاق والملكية
 
@@ -188,6 +200,7 @@ glossary.md
 | api-contracts.md | api-contract-quality-gate | PASS / FAIL | |
 | user-stories.md | user-stories-quality-gate | PASS / FAIL | |
 | test-scenarios.md | test-scenarios-quality-gate | PASS / FAIL | |
+| traceability-matrix.md | هذه البوابة §5.2B | PASS / FAIL | |
 
 ## مصفوفة التتبع
 | Requirement | Rule | Flow | Screen | Data Entity | API | Story | Test | Status |
@@ -199,7 +212,7 @@ glossary.md
 
 ## Findings
 
-### DR-[MODULE]-001
+### GF-[MODULE]-001
 - **Severity:** Blocker / Critical / High / Medium / Low
 - **المجال:** Scope / Data / API / Story / Test / Dependency / Integration
 - **الوصف:** [المشكلة]

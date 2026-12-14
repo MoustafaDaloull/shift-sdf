@@ -19,7 +19,7 @@ scripts/
 ├── hooks/
 │   ├── pre-commit                    الأسرار · strict_types · Pint على المُدرَج
 │   ├── post-commit                   تذكير «الالتزام والدفع حركة واحدة»
-│   └── pre-push                      الأسرار في الشجرة المتعقَّبة · تذكيرٌ بالبوابة المحلية قبل الطلب
+│   └── pre-push                      الأسرار في الالتزامات المدفوعة (المدى) · تذكيرٌ بالبوابة المحلية قبل الطلب
 ├── i18n/
 │   ├── i18n-check.cjs                GATE-I18N: تطابق المفاتيح · سقف النص الحرفي · جملة واحدة = مفتاح واحد
 │   ├── refresh-baseline.sh           إعادة كتابة سقف النص الحرفي من الكود الحالي (يتقلّص لا يتوسع)
@@ -29,7 +29,7 @@ scripts/
 ├── arch-check.sh                     الحدود المعمارية وقواعد الملفات (AS-031)
 ├── scenario-check.sh                 تغطية السيناريوهات (AS-035)
 ├── route-check.sh                    مسارات الواجهة مسنودة بسجل معتمد (GATE-FE-05/06)
-├── secret-scan.sh                    كاشف الأسرار (المُدرَج · الكل · التاريخ)
+├── secret-scan.sh                    كاشف الأسرار (المُدرَج · الكل · المدى · التاريخ)
 ├── protected-paths-check.sh          تعديل محمي بلا CR = فشل
 ├── coverage-check.php                عتبات التغطية بالنطاق (AS-034)
 ├── stamp-commit.sh                   استبدال العلامة النائبة ببصمة الالتزام
@@ -53,7 +53,7 @@ scripts/
 | `scenario-check.sh` | كل `@scenario TS-<CODE>-NNN` في الاختبارات معرَّف فعلًا في `test-scenarios.md` لموديوله، وكل `@covers` معرَّف في مصدره. عتبة `P1` تُعلَن غير مفروضة ولا تُحتسب نجاحًا | `bash scripts/scenario-check.sh` |
 | `route-check.sh` | كل مسار في `routes.tsx` له صفّ `APPROVED` في سجل الإدارة أو العملاء، مطلقًا ومنسوخًا حرفيًا، وفي مجلد موديوله المالك. وفحوص فساد ذاتية على السجلين قبل قراءة سطر كود. وملفُّ مسارات باسم غير المُعدّ يُرصد لا يُهمَل | `bash scripts/route-check.sh` |
 | `i18n/i18n-check.cjs` | **للمشروع ثنائي اللغة** (`GATE-I18N`): (أ) كل مفتاح في كتالوج اللغة الأساسية له نظير في الثانية وبالمتغيّرات نفسها، وكل رسالة ICU صالحة، ولا رسالة أساسية تنسّق رقمًا أو تاريخًا عبر ICU · (ب) سقف النصوص الحرفية بلغة الواجهة الأساسية لكل ملف يصل إليه العميل — يتقلّص ولا يرتفع · (ج) لا جملة مقسّمة على أكثر من استدعاء ترجمة. يعمل داخل حاوية node والإعداد والأساس يُمرَّران إليه على stdin. `I18N_GATE=auto` يعلنه `N/A` بصوت حين لا مجلد ترجمة | تستدعيه مرحلة `i18n` · الأساس بـ`bash scripts/i18n/refresh-baseline.sh` |
-| `secret-scan.sh` | تسعة أنماط (PEM · AWS · Google · حساب خدمة · مفاتيح دفع · Slack · GitHub · JWT · كلمة مرور حقيقية) على المُدرَج أو الكل أو **التاريخ كله**. لا يُتجاوَز بحال | `bash scripts/secret-scan.sh [--all\|--history]` |
+| `secret-scan.sh` | أنماط المزوّدين (PEM · AWS · Google · حساب خدمة · Stripe `sk_`/`rk_` · Slack ورابط webhook · GitHub و`github_pat_` · GitLab `glpat-` · Anthropic `sk-ant-` · OpenAI `sk-proj-`/`sk-` · JWT · رابط `scheme://user:pass@host`) تعمل على **كل** ملف بما فيه Markdown والوثائق و`.env.example`، والقاعدة العامة (`password = "…"` · `*PASSWORD*/*SECRET*/*_KEY=value` · `password:` في YAML) تُستثنى منها مسارات `SECRET_SCAN_EXCLUDE_GLOBS` وتُسقِط القيم الوهمية (`change_me` · `${…}` · `example`). يمنع كل `.env` و`.env.*` عدا `.env.example`. يعمل من جذر المستودع، ويقرأ الاستثناءات من `shift.env` وحده (متغيّر بيئة لا يُسكِته)، وخطأ git فيه فشلٌ لا «نظيف». `--range` و`--history` يفحصان **كل سطر أُضيف** في التزامات المدى لا الشجرة الأخيرة وحدها | `bash scripts/secret-scan.sh [--all\|--range <revs>\|--history]` |
 | `protected-paths-check.sh` | ملف يطابق `config/protected-paths.txt` تغيّر في مدى PR بلا معرّف CR في رسائل الالتزام ⟵ فشل | `bash scripts/protected-paths-check.sh [base-ref]` |
 | `coverage-check.php` | يقرأ Clover ويقيس **بالنطاق**: الخدمات · الموديولات المالية · العام. نطاق بلا ملفات `N/A` لا نجاح. العتبات من `shift.env` عبر البيئة | تستدعيه مرحلة `coverage` داخل الحاوية |
 | `stamp-commit.sh` | يستبدل `__COMMIT__` ببصمة HEAD، ويرفض الختم ببصمة لا تحوي الملف. يترك الملفات معدَّلة بلا التزام عمدًا | `bash scripts/stamp-commit.sh [ref\|--check]` |
@@ -61,9 +61,11 @@ scripts/
 | `scaffold-slice.sh` | هياكل request/controller/service/model/migration/test بمعرّف مصدري **إلزامي** يخصّ الموديول، ولا استبدال لملف قائم | `bash scripts/scaffold-slice.sh <code> <kind> <Name> --id <ID>` |
 | `module-digest.sh` | فهرس `ملف:سطر` لكل معرّف في حزمة موديول — مواضع لا خلاصة. علامة `[*]` تعني «له أثر في الكود» لا «منفَّذ» | `bash scripts/module-digest.sh <docs-dir> [--ids API] [--gaps]` |
 | `decision-sweep.sh` | كل `OD/CFL/ED/GD` في حزمة موديول، مفرّقًا بين المحسوم في سجل القرارات والمحسوم في سطره والمفتوح فعلًا | `bash scripts/decision-sweep.sh <docs-dir> [--all]` |
-| `hooks/pre-commit` | الأسرار (لا يُتجاوَز) · `declare(strict_types=1)` · Pint على المُدرَج إن كانت الحاوية تعمل (`ps -q` لا `ps --status`) | يُثبَّت في `.git/hooks/` |
+| `hooks/pre-commit` | الأسرار · `declare(strict_types=1)` · Pint على المُدرَج إن كانت الحاوية تعمل (`ps -q` لا `ps --status`) | يُثبَّت في `.git/hooks/` |
 | `hooks/post-commit` | يُنبّه إلى التزام غير مدفوع **ولا يدفع**: الدفع التلقائي يقع بلا قرارك ويسقط بانقطاع الشبكة | يُثبَّت في `.git/hooks/` |
-| `hooks/pre-push` | المستوى 2ب (`execution-instructions §9.5`): `secret-scan.sh --all` بثوانٍ وبلا قاعدة بيانات، ثم تذكيرٌ بالبوابة المحلية الكاملة لمسار التغيير قبل فتح طلبٍ إلى `main` | يُثبَّت في `.git/hooks/` |
+| `hooks/pre-push` | المستوى 2ب (`execution-instructions §9.5`): `secret-scan.sh --range` على **الالتزامات المدفوعة نفسها** (`<remote_sha>..<local_sha>`، أو `<local_sha> --not --remotes` لفرع جديد) بثوانٍ وبلا قاعدة بيانات — سرٌّ أُضيف في التزام وحُذف في الذي يليه لا يمرّ — ثم تذكيرٌ بالبوابة المحلية الكاملة لمسار التغيير قبل فتح طلبٍ إلى `main` | يُثبَّت في `.git/hooks/` |
+
+**الخطّافات وسيلة راحة، وCI هو البوابة.** `git commit --no-verify` و`git push --no-verify` يتخطّيان الخطّافات تقنيًا — وهو ممنوع بحكم المبدأ 3 في §4 والدستور §6(3)، لكن المنع قاعدةٌ لا آلة. فلا يُقال عن فحصٍ في خطّاف إنه «لا يُتجاوَز»: ما لا يُتجاوَز هو تشغيله على طلب الدمج في CI (`secret-scan.sh --range <base>..<head>` على التزامات الطلب كلها).
 
 ---
 
@@ -94,7 +96,11 @@ scripts/
 
 كل مرحلة تعمل وحدها باسمها: `bash scripts/quality.sh fe-unit`. والسطر الأخير «كل البوابات المُفعَّلة خضراء» **مقيَّد بما شُغِّل**: تحته يُطبع عدد المُوقفات إن وُجدت، فلا تُقرأ الخضرة فحصًا كاملًا.
 
-**متطلبات تأخذها السكربتات مُسلَّمةً** (من ملف تعريف Laravel + React): خدمتا `php` و`node` في Compose، وحزمة اختبار معزولة (`compose.test.yaml`) بخدمتَي `test-deps` و`test`، وسكربتا `typecheck` و`test` في `package.json`، ومشاريع Playwright بالأسماء `e2e` · `visual` · `a11y` · `integration`، ومجلد `frontend/gate-logs/` في `.gitignore`. وللمشروع ثنائي اللغة: `typescript` و`@formatjs/icu-messageformat-parser` في اعتماديات التطوير، وكتالوج `src/i18n/locales/<locale>/*.json`.
+**متطلبات تأخذها السكربتات مُسلَّمةً** (من ملف تعريف Laravel + React): خدمتا `php` و`node` في Compose، وحزمة اختبار معزولة (`compose.test.yaml`) بخدمتَي `test-deps` و`test`، وسكربتا `typecheck` و`test` في `package.json`، ومشاريع Playwright بالأسماء `e2e` · `visual` · `a11y` · `integration`، ومجلد `frontend/gate-logs/` في `.gitignore`. وللمشروع ثنائي اللغة: `typescript` **مثبَّتًا على 5.x** (يحلّ `i18n-check.cjs` مسارات `tsconfig` عبر واجهة TypeScript البرمجية، والإصدار 7.x بلا واجهة JS) و`@formatjs/icu-messageformat-parser` في اعتماديات التطوير، وكتالوج `src/i18n/locales/<locale>/*.json`، و`I18N_CLIENT_ENTRIES` (و`I18N_EXCLUDE_REGEX` عند الحاجة) في `shift.env` — افتراضيهما فارغ ويُملآن لكل مشروع، ومجلد ترجمة قائم مع `I18N_CLIENT_ENTRIES` فارغ يُنهي البوابة بالرمز 2.
+
+**متطلبات المضيف:** `arch-check.sh` و`route-check.sh` و`scenario-check.sh` تحتاج bash 4 فأحدث وتخرج بالرمز 2 على أقدم منه، و`arch-check.sh` يخرج بالرمز 2 إن غاب `grep -P` (على macOS ثبّت GNU grep). الفحص الذي غاب مجلده يطبع `N/A` لا ✓، واسم شجرة `agent-worktree.sh` يطابق `^[A-Za-z0-9._-]+$`.
+
+**توزيع المراحل على وظائف CI (`GATE_SHARDS`):** `coverage` تبقى في وظيفة `tests` نفسها (تقرأ ناتجها — `QG_JOIN`)، وفصلهما يُنهي `--list-shards` بالرمز 2؛ وكذلك بوابةٌ مكرّرة في وظيفتين أو وظيفةٌ فارغة أو اسم وظيفة غير صالح.
 
 ---
 
@@ -114,7 +120,10 @@ scripts/
 : "${SUSPENDED_GATES:=fe-e2e fe-a11y}"      # تخرج من التسلسل وتعود بـ--include-suspended
 : "${MANUAL_ONLY_GATES:=fe-visual}"         # خارج كل تسلسل — بأمرها المفرد وحده
 : "${SUSPENSION_DECISION:=DEC-XXX-001}"     # مرجع القرار — يُطبع مع كل إعلان
+: "${MANUAL_ONLY_DECISION:=}"               # مرجع قرار اليدوية — فارغًا يرجع إلى SUSPENSION_DECISION
 ```
+
+بوابةٌ في `MANUAL_ONLY_GATES` تُعامَل كالمُوقفة تمامًا: قائمةٌ غير فارغة في `SUSPENDED_GATES` أو `MANUAL_ONLY_GATES` بلا معرّف قرار بصيغة `DEC-<AREA>-<NNN>` (في `SUSPENSION_DECISION` أو `MANUAL_ONLY_DECISION`) تُنهي التشغيلة بالرمز 2 قبل أي مرحلة، والبوابات اليدوية تُدرَج في ملخّص التشغيلة بمرجع قرارها.
 
 البوابة المُوقفة **تُعلن نفسها في كل تشغيلة** بمرجع قرارها وطريقة إعادتها، ولا تدخل في عدّ الفشل، وتعمل بأمرها المفرد متى طُلبت. `sync` لا تُوقَف بحال (هي صاحبة القفل)، ومعرّف غير معروف في القائمة يُفشل التشغيلة بدل أن يُوقف لا شيء بصمت. **والفرق بين مُوقفةٍ بقرار ومتخطّاةٍ صمتًا هو كل شيء:** الأولى تُعلن نفسها، والثانية تكذب.
 
@@ -140,19 +149,22 @@ bash scripts/quality.sh --with-tests | tee run.log  # ⛔ خطأ
 ## 7. كيف يتبنّى مشروعٌ هذه السكربتات
 
 1. **انسخ `scripts/` كاملًا** إلى جذر المستودع الجديد (السكربتات تفترض أنها في `<root>/scripts/`).
-2. **املأ `scripts/config/shift.env`:** اسم المشروع و`PROJECT_SLUG`، مجلدات الخلفية والواجهة والوثائق إن خالفت الافتراضي، أسماء خدمات Compose، مسارا سجلَي المسارات (أو اتركهما فارغين لتُعلَن `N/A`)، والعتبات. كل متغيّر موثَّق بتعليق فوقه.
+2. **املأ `scripts/config/shift.env`:** اسم المشروع و`PROJECT_SLUG`، مجلدات الخلفية والواجهة والوثائق إن خالفت الافتراضي، أسماء خدمات Compose، مسارا سجلَي المسارات (فارغين معًا تُعلَن `N/A` **ما دامت لا واجهة بعد**؛ فإن وُجد `FRONTEND_SRC` والسجلّان فارغان خرج `route-check.sh` بالرمز 1 — مسارات بلا سجل)، والعتبات. كل متغيّر موثَّق بتعليق فوقه.
 3. **املأ `scripts/config/modules.tsv`** بصفّ لكل موديول (الأعمدة مفصولة بـTAB حرفيًا). مجلد كود غير مسجَّل = خرق `RS-012`.
 4. **راجع `scripts/config/protected-paths.txt`** — المجموعة الافتراضية هي مجموعة الإطار؛ أضف أو احذف بقرار.
 5. **ثبّت الخطّافات:** `make hooks` إن كان في `Makefile` هدف يفعل ما يلي، وإلا يدويًا:
 
    ```bash
-   cp scripts/hooks/pre-commit  .git/hooks/pre-commit
-   cp scripts/hooks/post-commit .git/hooks/post-commit
-   chmod +x .git/hooks/pre-commit .git/hooks/post-commit
+   HOOKS="$(git rev-parse --git-path hooks)"   # يصحّ في شجرات العمل المرتبطة أيضًا
+   for h in pre-commit post-commit pre-push; do
+       cp "scripts/hooks/$h" "$HOOKS/$h" && chmod +x "$HOOKS/$h"
+   done
    ```
 
-6. **اربط `Makefile` وCI بالسكربت لا بتسلسل خاص بهما:** `make quality` ⟵ `bash scripts/quality.sh`، وCI يستدعي `bash scripts/quality.sh --list-shards` ثم `--shard=<name>`، ويشغّل `protected-paths-check.sh` بقاعدة PR. لا يُكتب فحص في CI خارج `quality.sh`.
-7. **أضف إلى `.gitignore`:** `frontend/gate-logs/` (مخرجات البوابات والصور) — و`.env` بالطبع.
+   الخطّافات الثلاثة معًا — `pre-push` هو فحص الأسرار على الالتزامات المدفوعة. وإن ضُبط `core.hooksPath` فإن `git rev-parse --git-path hooks` يُعيده هو، فتأكّد أن المسار ليس مجلدًا مشتركًا لمستودعات أخرى قبل النسخ إليه.
+
+6. **اربط `Makefile` وCI بالسكربت لا بتسلسل خاص بهما:** `make quality` ⟵ `bash scripts/quality.sh`، وCI يستدعي `bash scripts/quality.sh --list-shards` ثم `--shard=<name>`، ويشغّل `protected-paths-check.sh` بقاعدة PR، و`secret-scan.sh --range <base>..<head>` على التزامات الطلب كلها (لا `--all` وحده: الشجرة الأخيرة لا ترى سرًّا أُضيف ثم حُذف داخل الطلب). لا يُكتب فحص في CI خارج `quality.sh`.
+7. **أضف إلى `.gitignore`:** `frontend/gate-logs/` (مخرجات البوابات والصور) — و`.env` و`.env.*` (ومنها `.env.production`) مع استثناء `!.env.example`.
 8. **أثبِت كل بوابة بخرق متعمَّد قبل الاعتماد عليها، وسجّله:** سرّ وهمي يُسقط `secrets`، جدول ببادئة موديول آخر يُسقط `arch`، وسم `@scenario` لمعرّف غير موجود يُسقط `scenario`، مسار غير مسجَّل يُسقط `routes`، تغيير لون بمقدار درجة واحدة يُسقط `fe-visual`، شجرة زائدة عن الحد أو متداخلة تُسقط `sync`، التزام فارغ غير مدفوع يُسقط `sync`، ومفتاح في لغة بلا نظير أو جملة مقسّمة على استدعاءين يُسقط `i18n` (المشروع المرجعي أثبتها بسبعة خروق). بوابة لم تحمرّ مرة واحدة بوابة غير مُثبَتة — سجّل الإثبات في سجل الأدلة مع البصمة التي أُجري عليها.
 9. **أول تشغيلة كاملة:** `bash scripts/quality.sh --with-tests` على مستودع نظيف. ما يحمرّ من تهيئة (هجرات معلّقة · قاعدة غير مبذورة · حاوية متوقفة) تطبع البوابة علاجه في سطرها.
 

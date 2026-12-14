@@ -8,11 +8,14 @@ use App\Shared\Http\ApiResponse;
 use App\Shared\Support\TraceContext;
 use Illuminate\Auth\Access\AuthorizationException as LaravelAuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\RecordNotFoundException;
+use Illuminate\Database\RecordsNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException as LaravelValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -40,6 +43,14 @@ use Throwable;
  *       return app(ApiExceptionRenderer::class)->render($request, $e);
  *   });
  *
+ * ── ما يصل إلى هنا ليس الاستثناء الأصلي دائمًا ──────────────────────────
+ * `Handler::render` يمرّر الاستثناء على `prepareException` **قبل** نداءات
+ * التصيير: `AuthorizationException` الإطار تصير `AccessDeniedHttpException`
+ * (أو `HttpException` بحالتها إن حُدّدت، `404` مع `denyAsNotFound`)،
+ * و`ModelNotFoundException` تصير `NotFoundHttpException`، و`TokenMismatch`
+ * تصير `HttpException(419)` — والأصل في `getPrevious()`. فالتصنيف أدناه يقرأ
+ * الحالة والسابق معًا، لا الصنف الأصلي وحده.
+ *
  * @see docs/03-development/error-contract-standard.md
  */
 final class ApiExceptionRenderer
@@ -52,7 +63,34 @@ final class ApiExceptionRenderer
 
         $this->record($request, $domain, $e);
 
-        return $this->respond($domain);
+        $response = $this->respond($domain);
+        $response->headers->add($domain->responseHeaders() + $this->rateLimitHeaders($e));
+
+        return $response;
+    }
+
+    /**
+     * ترويسات `429` من محدِّد الإطار (`Retry-After` · `X-RateLimit-*`) تعبر
+     * إلى الاستجابة — المغلّف يُبنى من جديد، فلولا هذا لضاعت، وهي ما يقول
+     * للعميل متى يعيد المحاولة (`API-025`).
+     *
+     * @return array<string, string>
+     */
+    private function rateLimitHeaders(Throwable $e): array
+    {
+        if (! $e instanceof HttpExceptionInterface || $e->getStatusCode() !== 429) {
+            return [];
+        }
+
+        $carried = [];
+
+        foreach ($e->getHeaders() as $name => $value) {
+            if (strcasecmp((string) $name, 'Retry-After') === 0 || stripos((string) $name, 'X-RateLimit-') === 0) {
+                $carried[(string) $name] = is_array($value) ? implode(', ', $value) : (string) $value;
+            }
+        }
+
+        return $carried;
     }
 
     /**
@@ -64,7 +102,13 @@ final class ApiExceptionRenderer
             $e instanceof DomainException => $e,
             $e instanceof LaravelValidationException => $this->fromLaravelValidation($e),
             $e instanceof AuthenticationException => AuthorizationException::unauthenticated(),
-            $e instanceof LaravelAuthorizationException => AuthorizationException::forbidden(),
+            // Normally already converted by `prepareException` (see the class
+            // header) and handled in `fromHttpException`; kept for a direct call.
+            $e instanceof LaravelAuthorizationException => $e->status() === 404
+                ? ValidationException::notFound()
+                : AuthorizationException::forbidden(),
+            $e instanceof RecordsNotFoundException,
+            $e instanceof RecordNotFoundException => ValidationException::notFound(),
             $e instanceof HttpExceptionInterface => $this->fromHttpException($e),
             default => SystemException::unexpected($e->getMessage()),
         };
@@ -73,9 +117,9 @@ final class ApiExceptionRenderer
     /**
      * أخطاء التحقق مجمَّعة — `ECS-015` — وكلٌّ مربوط بحقله — `ECS-016`.
      *
-     * الحالة `400` لا `422`: `ECS-008` يُلزم بها لفئة `VALIDATION`، وافتراض
-     * الإطار مخالف. المعيار هو المرجع، والانحراف عنه يجعل عميل الواجهة
-     * يفرّق بين مصدرَي تحقق لا فرق بينهما في العقد.
+     * الحالة `422` من افتراض الفئة (`ECS-008`) — وهي حالة الإطار نفسها،
+     * فلا يفرّق عميل الواجهة بين تحقق `FormRequest` وتحقق يرميه الموديول.
+     * `400` تبقى للطلب المشوَّه الذي لا يُفهم أصلًا (انظر `fromHttpException`).
      */
     private function fromLaravelValidation(LaravelValidationException $e): ValidationException
     {
@@ -98,45 +142,88 @@ final class ApiExceptionRenderer
     }
 
     /**
-     * استثناءات الإطار التي لا نقطةَ عقدٍ لها — مسار غير موجود · فعل غير
-     * مسموح · تجاوز حدّ الطلبات.
+     * استثناءات الإطار التي لا نقطةَ عقدٍ لها — مسار غير موجود · سجلّ غير
+     * موجود · رفض صلاحية · تجاوز حدّ · طلب مشوَّه.
+     *
+     * `ERR-SYS-VAL-005` (`404`) لسجلٍّ غير موجود — ربط النموذج و`findOrFail`
+     * (`ModelNotFoundException` ⟵ `NotFoundHttpException`) و`denyAsNotFound`
+     * في سياسة — بجسمٍ واحد للحالتين (`ECS-011`): لا يُعرف منه إن كان السجل
+     * غائبًا أو خارج النطاق.
      *
      * `ERR-SYS-VAL-004` لطلبٍ إلى مسارٍ غير موجود أو بطريقة HTTP غير مدعومة —
      * خطأُ طالبٍ لا خطأُ نظام، فيُصنَّف `VALIDATION` (يُسجَّل تحذيرًا بلا أثر
      * مكدّس، ورسالتُه تصل العميل) **مع الإبقاء على حالة HTTP الحقيقية**
      * `404`/`405`.
      *
+     * رفضُ `authorize()`/`Gate` يصل هنا `AccessDeniedHttpException` (انظر رأس
+     * الصنف)، فيُجاب `ERR-SYS-AUZ-002` بحالة `403` — لا `ERR-SYS-SYS-001`
+     * وتسجيلَ عطب.
+     *
      * وتجاوزُ الحدّ: محدِّدٌ بلا ردٍّ خاص يرمي `ThrottleRequestsException` — وهي
      * `TooManyRequestsHttpException` — فتُجاب `ERR-SYS-BIZ-001` بحالة `429`
-     * ورسالةٍ صريحة وتسجيلِ تحذير، لا `ERR-SYS-SYS-001` برسالةٍ عامة وخطورةِ
-     * نظام. وما سوى الثلاثة يبقى على `ERR-SYS-SYS-001` بحالته الحقيقية.
+     * ورسالةٍ صريحة وتسجيلِ تحذير، وترويسةُ `Retry-After` تعبر معها.
      *
-     * وهذا لا يمسّ الأخطاء المتعاقد عليها: «المورد غير موجود» يرميه الموديول
-     * بكوده `BIZ` الخاص، فلا يمرّ من هنا أصلًا.
+     * وبقية `4xx` (`400` طلب مشوَّه · `413` جسم أكبر من المسموح · `419` رمز
+     * CSRF منتهٍ) أخطاءُ طالب: تُصنَّف `VAL`/`AUZ` بحالتها الحقيقية وتُسجَّل
+     * تحذيرًا. ولا يبقى على `ERR-SYS-SYS-001` إلا `5xx`.
      */
     private function fromHttpException(HttpExceptionInterface $e): DomainException
     {
+        $status = $e->getStatusCode();
+        $previous = $e->getPrevious();
+
+        if ($status === 404 && (
+            $previous instanceof RecordsNotFoundException
+            || $previous instanceof RecordNotFoundException
+            || $previous instanceof LaravelAuthorizationException
+        )) {
+            return ValidationException::notFound();
+        }
+
         if ($e instanceof NotFoundHttpException || $e instanceof MethodNotAllowedHttpException) {
             return new ValidationException(
                 'ERR-SYS-VAL-004',
                 'المسار غير موجود أو طريقة الطلب غير مدعومة.',
                 [],
-                $e->getStatusCode(),
+                $status,
             );
         }
 
-        // The framework's own 429 (Retry-After headers are not carried: the
-        // envelope is built by ApiResponse alone).
-        if ($e instanceof TooManyRequestsHttpException) {
+        if ($e instanceof AccessDeniedHttpException || $previous instanceof LaravelAuthorizationException || $status === 403) {
+            return AuthorizationException::forbidden();
+        }
+
+        if ($e instanceof TooManyRequestsHttpException || $status === 429) {
             return BusinessRuleException::rateLimitExceeded();
         }
 
-        return new SystemException(
-            'ERR-SYS-SYS-001',
-            $e->getMessage(),
-            [],
-            $e->getStatusCode(),
-        );
+        return match (true) {
+            $status === 401 => AuthorizationException::unauthenticated(),
+            $status === 419 => new AuthorizationException(
+                'ERR-SYS-AUZ-003',
+                'انتهت صلاحية الجلسة أو النموذج. يُرجى تحديث الصفحة والمحاولة من جديد.',
+                [],
+                419,
+            ),
+            $status === 413 => new ValidationException(
+                'ERR-SYS-VAL-003',
+                'حجم الطلب أكبر من المسموح.',
+                [],
+                413,
+            ),
+            $status >= 400 && $status < 500 => new ValidationException(
+                'ERR-SYS-VAL-002',
+                'تعذّرت قراءة الطلب. يُرجى التحقق من صيغته.',
+                [],
+                $status,
+            ),
+            default => new SystemException(
+                'ERR-SYS-SYS-001',
+                $e->getMessage(),
+                [],
+                $status,
+            ),
+        };
     }
 
     /**

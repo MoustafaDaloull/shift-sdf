@@ -35,6 +35,9 @@
 
 set -uo pipefail
 
+# `declare -A` needs bash >= 4 (macOS ships 3.2): fail loudly, not half-run.
+((BASH_VERSINFO[0] >= 4)) || { printf 'route-check.sh: يحتاج bash >= 4 (الموجود %s)\n' "$BASH_VERSION" >&2; exit 2; }
+
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 
 # shellcheck source=config/shift.env
@@ -295,7 +298,11 @@ done < <(
     # `-H` ليس زخرفة: `grep -n` يحذف اسم الملف حين يُمرَّر ملف واحد، فيصير
     # الحقل الأول رقمَ السطر ويُقرأ مسارًا للملف. رُصد عند أول تشغيل — وكان
     # يُفشل المسارات الصحيحة، وهو أسوأ من عدم الرصد: بوابة تُنذر كذبًا تُعطَّل.
-    grep -HnoE "path[:=][[:space:]]*[\"'][^\"']*[\"']" $ROUTE_FILES 2>/dev/null \
+    #
+    # والملفات تُمرَّر NUL-مفصولةً من find لا من `$ROUTE_FILES` غير المقتبَس، الذي
+    # كان يقسم مسارًا فيه مسافة إلى ملفين لا وجود لهما فيُسقط مساراته بصمت.
+    find "$FRONTEND" \( "${FIND_NAMES[@]}" \) -print0 2>/dev/null \
+    | xargs -0 -r grep -HnoE "path[:=][[:space:]]*[\"'][^\"']*[\"']" 2>/dev/null \
     | sed -E "s/path[:=][[:space:]]*[\"']([^\"']*)[\"']$/@@:\1/"
 )
 

@@ -6,6 +6,7 @@ use App\Shared\Http\Middleware\AssignTraceId;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -23,7 +24,20 @@ return Application::configure(basePath: dirname(__DIR__))
         // **عام لا مجموعة `api`:** وسيط المجموعة لا يعمل إن لم يُطابَق مسار،
         // فكان 404 يخرج بجسمٍ فيه `trace_id` وترويسةٍ فارغة — أي أن الترويسة
         // تغيب في الحالة التي وُضعت لأجلها. التفصيل في `AssignTraceId`.
-        $middleware->append(AssignTraceId::class);
+        //
+        // **`prepend` لا `append`:** المُلحَق يقع بعد الوسائط العامة الافتراضية
+        // (وضع الصيانة · حجم الجسم · …)، فما ترفضه تلك يخرج قبل أن يبلغه هذا
+        // الوسيط — بجسمٍ فيه `trace_id` وبلا ترويسة. في أول السلسلة يلفّها كلها.
+        $middleware->prepend(AssignTraceId::class);
+
+        // ضيفٌ بلا جلسة على سطح API يُجاب `401` بعقد `ECS-003`، لا تحويلًا.
+        // افتراض الإطار `route('login')` يُستدعى داخل وسيط `auth` لكل طلبٍ لا
+        // يرسل `Accept: application/json` — ولا مسار `login` في API، فيرمي
+        // `RouteNotFoundException` ويخرج `500`. و`null` هنا يترك
+        // `AuthenticationException` بلا وجهة تحويل، فيلتقطها المُصيِّر `401`.
+        $middleware->redirectGuestsTo(
+            fn (Request $request): ?string => ApiSurface::matches($request) ? null : route('login'),
+        );
 
         // Behind any terminating load balancer the socket peer is the
         // balancer, not the user. Without trusting it, every client shares one
@@ -77,6 +91,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // الاختبارات قبل أن يُرصد. لا تُعِد إضافته.
         $exceptions->render(function (Throwable $e, Request $request) {
             if (! ApiSurface::matches($request)) {
+                return null;
+            }
+
+            // `HttpResponseException` تحمل استجابتها الجاهزة (`abort(response())`
+            // · `failedAuthorization` مخصَّص): `null` يترك الإطار يُعيدها كما
+            // هي، بدل أن تُطبَّع `ERR-SYS-SYS-001` بحالة `500`.
+            if ($e instanceof HttpResponseException) {
                 return null;
             }
 

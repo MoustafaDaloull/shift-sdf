@@ -2,7 +2,7 @@
 document_type: Framework Instructions
 framework: Shift SDF
 file: governance/engineering-instructions.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/CLAUDE-ENGINEERING.md
 language: ar
@@ -12,7 +12,7 @@ generalization: reviewed
 # {{PROJECT_NAME}} — إطار المرحلة الهندسية
 
 **اسم الملف:** `governance/engineering-instructions.md`
-**الإصدار:** 0.1.0
+**الإصدار:** 0.1.1
 **النطاق:** المرحلة الهندسية — Data Model، API Contracts، User Stories، Test Scenarios
 **الحالة:** تعليمات تشغيل المرحلة الهندسية — تُفعَّل عند إنتاج أو تعديل وثيقة هندسية
 **لغة العمل:** العربية هي اللغة الرئيسية. تستخدم الإنجليزية للمعرّفات وأسماء الملفات والمصطلحات التقنية عند الحاجة.
@@ -67,18 +67,16 @@ generalization: reviewed
 
 ## 3. الملفات المرجعية وترتيب الأولوية
 
-ترتيب الأولوية عند حسم أي مطلب أو تعارض:
+ترتيب الأولوية عند حسم أي مطلب أو تعارض **واحد ومعرَّف في `PROJECT-BASELINE.md` §11** (تثبيتٌ لسلّم الدستور §3 بمسارات المشروع) — اقرأه من هناك ولا تعتمد ترتيبًا ثانيًا. تذكيرٌ بالترتيب نفسه:
 
-1. تعليمات `{{OWNER}}` الحالية والقرارات المعتمدة في `project-decisions.md`.
-2. وثيقة BRD (`brd.md`).
-3. سجل الأسئلة والإجابات المعتمدة.
-4. سجل الموديولات `{{MODULE_REGISTRY}}`.
-5. الوثائق التحليلية للموديول (requirements، business-rules، user-flows، screen-inventory، permission-matrix، screens).
-6. خريطة تكافؤ المعرّفات `identifier-alias-map.md`.
-7. قواعد العمل العالمية `business-rules-global.md`.
-8. المعجم `glossary.md`.
-9. وثيقة المعمارية `architecture.md`.
-10. المواصفات التشغيلية والعقد.
+1. قرارات `{{OWNER}}` المعتمدة في `project-decisions.md` (والأسئلة والإجابات المعتمدة مدمجة فيه).
+2. وثائق المنتج: `brd.md` · `glossary.md` · `business-rules-global.md` · `{{MODULE_REGISTRY}}` · `identifier-alias-map.md` · الوثائق التحليلية للموديول (requirements، business-rules، user-flows، screen-inventory، permission-matrix، screens).
+3. المعايير الهندسية (`docs/03-development/`).
+4. المعمارية `architecture.md` والـADR.
+5. الحزمة الهندسية للموديول — وهي ما يُنتجه هذا الملف.
+6–8. النماذج الثابتة · منظومة التخطيط التنفيذي · الكود — لا تحكم على مخرج هندسي.
+
+والمواصفات التشغيلية والعقد مراجع خارج السلّم (لتأكيد النطاق التعاقدي وحده).
 
 عند وجود تعارض بين مرجعين، اتبع المرجع الأعلى أولوية وسجل التعارض في:
 
@@ -295,7 +293,7 @@ ENT-{{MODULE_CODE}}-001 ← BR-{{MODULE_CODE}}-001 + FR-{{MODULE_CODE}}-001
 | **HG-E-05** | قبل ترقية أي خدمة سحابية من `PROPOSED` إلى `APPROVED` — يستلزم ADR |
 | **HG-E-06** | حذف أو نقل أي ملف من المستودع |
 
-بالإضافة إلى بوابات القرار الأصلية في `PROJECT-BASELINE.md`:
+بالإضافة إلى حالات التوقف وبوابات المعالم (`HG-M-*`) في `PROJECT-BASELINE.md` §13:
 
 - أي قرار يؤثر على المبالغ أو الرسوم أو العمولات.
 - أي قرار يؤثر على الصلاحيات أو الوصول.
@@ -414,7 +412,7 @@ ENT-{{MODULE_CODE}}-001 ← BR-{{MODULE_CODE}}-001 + FR-{{MODULE_CODE}}-001
 ### 12.3 تنسيق القرار المطلوب
 
 ```markdown
-## قرار مطلوب: DEC-[MODULE-CODE]-ENG-001
+## قرار مطلوب: DEC-[MODULE-CODE]-001
 
 **السؤال:**
 [القرار المطلوب]
@@ -445,7 +443,7 @@ data-model.md، api-contracts.md، ...
 
 ### 13.2 قواعد الالتزام
 
-- لا تُدفع تغييرات إلى `main` مباشرة إلا بموافقة صريحة.
+- لا تُدفع تغييرات إلى `main` مباشرة **أبدًا — ولو بموافقة صريحة**؛ كل ما يدخل `main` يدخله بطلب دمج يعتمده `{{OWNER}}`.
 - رسالة الالتزام تصف التغيير بوضوح.
 - لا تُعدَّل ملفات Phase 0 ضمن التزام هندسي (§4).
 
@@ -517,4 +515,5 @@ STATUS = APPROVED
 
 | الإصدار | التغيير |
 |---|---|
+| 0.1.1 | 2026-12-14 · Shift SDF 0.2.5 — مراجعة السلامة: §3 يُحيل إلى سلّم `PROJECT-BASELINE.md` §11 بترتيب الدستور §3 · لا دفع مباشر إلى `main` أبدًا (§13.2) · `DEC-[MODULE-CODE]-NNN` بدل صيغة `-ENG-` غير المعرَّفة · `data-dictionary.md` |
 | 0.1.0 | استُخلص من المشروع المرجعي وعُمِّم — إطار المرحلة الهندسية (Data Model · API Contracts · User Stories · Test Scenarios · Traceability) |
