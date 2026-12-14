@@ -276,7 +276,20 @@ COPY docker/php/conf.d/20-production.ini /usr/local/etc/php/conf.d/20-production
 
 # Remove the extension installer: the production image must not be able to add
 # extensions (or run its compiler toolchain) after it is built.
-RUN rm -f /usr/local/bin/install-php-extensions
+#
+# Also remove what `base` installs for Composer alone (Shift SDF 0.2.5): git and
+# unzip serve only `composer install`, and Composer never ships in this image.
+# (BusyBox's own minimal `unzip` applet remains, as in every Alpine image.)
+# `mysql-client` STAYS, deliberately: `php artisan migrate` against an empty
+# database loads a squashed schema (database/schema/*.sql) through the `mysql`
+# CLI, and a release job running migrations from this image would fail without
+# it. Remove it too if the project never squashes migrations.
+RUN rm -f /usr/local/bin/install-php-extensions \
+    && apk del --no-cache git unzip
+
+# Composer is absent here, so the superuser override inherited from `base` has
+# nothing to authorise; cleared so the shipped environment carries no such flag.
+ENV COMPOSER_ALLOW_SUPERUSER=
 
 # Dependencies first (rarely change) then source (changes constantly) so that a
 # code-only deploy reuses the vendor layer.

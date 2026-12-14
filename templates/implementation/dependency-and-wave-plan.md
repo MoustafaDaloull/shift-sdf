@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/implementation/dependency-and-wave-plan.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/03-development/implementation/dependency-and-wave-plan.md
 language: ar
@@ -49,7 +49,7 @@ last_verified_date: {{DATE}}
 
 | الموديول | يعتمد على | نوع الاعتماد | العقد/الآلية | الأثر على الترتيب |
 |---|---|---|---|---|
-| **MOD-NN {{CODE}}** | {{NN · NN · NN}} | {{هوية · وسائط · مراجع · إشعار · تدقيق}} | `{{ContractInterface}}` · أحداث `EVT-{{CODE}}-*` ({{N}}) | {{بعد … مباشرة / أول موديول / متأخر بالضرورة}} |
+| **MOD-NN {{CODE}}** | {{NN · NN · NN}} | {{هوية · وسائط · مراجع · إشعار · تدقيق}} | `{{ContractInterface}}` · أحداث `EVENT-{{CODE}}-*` ({{N}}) | {{بعد … مباشرة / أول موديول / متأخر بالضرورة}} |
 
 ---
 

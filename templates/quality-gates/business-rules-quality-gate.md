@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/quality-gates/business-rules-quality-gate.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/99-quality/business-rules-quality-gate.md
 language: ar
@@ -82,7 +82,7 @@ generalization: reviewed
 
 ### المال والاستثناءات والتدقيق
 
-- [ ] المبالغ والعملة والرسوم والعمولات والعربون والتأمين لها مصدر ومالك.
+- [ ] المبالغ والعملة والرسوم والعمولات والمبالغ المحجوزة أو المستردّة (مثل الدفعات المقدَّمة والضمانات) لها مصدر ومالك.
 - [ ] الاحتساب والتقريب والاستحقاق والاسترداد أو المصادرة محددة.
 - [ ] الفشل الجزئي وتكرار الدفع وانتهاء المهلة مغطاة عند الانطباق.
 - [ ] الاستثناءات والتدخل التشغيلي اليدوي يحددان الجهة والأثر.
@@ -134,7 +134,7 @@ generalization: reviewed
 
 ## Findings
 
-### QG-[MODULE]-001
+### GF-[MODULE]-001
 - **Severity:** Critical / High / Medium / Low
 - **العنصر المتأثر:** [المعرف أو القسم]
 - **الوصف:** [المشكلة بدقة]

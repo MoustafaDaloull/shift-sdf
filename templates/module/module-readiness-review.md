@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/module/module-readiness-review.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/01-modules/auctions/module-readiness-review.md
 language: ar
@@ -30,7 +30,7 @@ approval_date: {{DATE | —}}
 approval_ref: {{DEC-ID | —}}
 reviewer: {{الدور المراجِع}}
 document_status: {{مسودة | جاهز للمراجعة | معتمد}}
-version: "{{X.Y}}"
+document_version: "{{X.Y}}"
 ---
 ```
 

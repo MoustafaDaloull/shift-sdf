@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/module/module-development-readiness-review.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/01-modules/auctions/module-development-readiness-review.md
 language: ar
@@ -30,13 +30,13 @@ scope: Engineering Package Readiness Assessment
 
 ## قواعد هذه الوثيقة
 
-- تُكتب **آخر** الحزمة الهندسية، بعد اجتياز الوثائق الخمس لبوابات جودتها، وتجمع نتائجها في **Module Final Audit** بمراجعاته السبع: `Internal Quality Review` · `Cross Document Validation` · `Requirements Coverage` · `Consistency Validation` · `Dependency Validation` · `Shared Function Validation` · `UI Readiness / Traceability`.
-- نتيجة كل مراجعة: `PASS` · `PASS مع ملاحظة` · `PASS مع شرط` · `FAIL`. والنتيجة الإجمالية: `READY` · `CONDITIONALLY READY` · `NOT READY`. والحكم: `STATUS = APPROVED` / `CONDITIONALLY_APPROVED` / `BLOCKED` / `NEEDS_REVISION`.
-- **Mini-Audit** (§7.1) يتحقق من: وجود المخرجات السبعة · وجود تقارير البوابات · عدم اختراع قرار (المسائل المفتوحة مرفوعة لا محسومة) · دقة الإحصائيات · توثيق المدخلات غير المقروءة.
+- تُكتب **آخر** الحزمة الهندسية، بعد اجتياز وثائقها لبوابات جودتها (الخمس الأساسية، و`event-contracts.md` · `notification-contracts.md` إن وُجدا)، وتجمع نتائجها في **Module Final Audit** بمراجعاته السبع: `Internal Quality Review` · `Cross Document Validation` · `Requirements Coverage` · `Consistency Validation` · `Dependency Validation` · `Shared Function Validation` · `UI Readiness / Traceability`.
+- نتيجة كل مراجعة: `PASS` · `PASS مع ملاحظة` · `PASS مع شرط` · `FAIL`. والنتيجة الإجمالية: `READY` · `CONDITIONALLY READY` · `NOT READY`. والحكم بمفردات البوابات نفسها: `STATUS = APPROVED` / `CONDITIONAL_REVIEW` / `BLOCKED` / `NEEDS_REVISION` (لا مفردة خامسة).
+- **Mini-Audit** (§7.1) يتحقق من: وجود المخرجات المنطبقة كلها · وجود تقارير البوابات · عدم اختراع قرار (المسائل المفتوحة مرفوعة لا محسومة) · دقة الإحصائيات · توثيق المدخلات غير المقروءة.
 - القرارات المفتوحة (§4): `النوع` من `قانوني` · `منتج` · `تكامل` · `هندسي`؛ والخطورة `Blocker` · `Critical` · `High` · `Medium` · `Low`. الشرط التكاملي **اختبارٌ عند التنفيذ لا حجبٌ للاعتماد** ما لم يكن حاجبًا بنصّه.
 - المخاطر (§5): `R-NN` بخطورتها واحتمالها وتخفيفها المسنود بقاعدة أو سيناريو اختبار.
 - الإحصائيات (§6) تُحسب من الوثائق الفعلية — عدٌّ منقول أو مُقدَّر ملاحظة في البوابة.
-- الترقية من `CONDITIONALLY_APPROVED` إلى `APPROVED` تُسجَّل بتاريخها وبالقرار الذي أغلق الشرط، ويُبقى النص السابق أثرًا موثَّقًا لا يُحذف.
+- الترقية من `CONDITIONAL_REVIEW` إلى `APPROVED` تُسجَّل بتاريخها وبالقرار الذي أغلق الشرط، ويُبقى النص السابق أثرًا موثَّقًا لا يُحذف.
 - تُراجَع بـ`development-readiness-quality-gate.md`.
 
 ---
@@ -84,6 +84,8 @@ scope: Engineering Package Readiness Assessment
 | user-stories.md | v{{X.Y}} | {{PASS}} | {{مكتمل}} |
 | test-scenarios.md | v{{X.Y}} | {{PASS | PASS WITH NON-BLOCKING NOTES}} | {{مكتمل}} |
 | traceability-matrix.md | v{{X.Y}} | {{PASS}} | {{مكتمل}} |
+| event-contracts.md | v{{X.Y}} | {{PASS — EVT-017 | N/A — لا أحداث}} | {{مكتمل}} |
+| notification-contracts.md | v{{X.Y}} | {{PASS — NTF-012 | N/A — لا إشعارات}} | {{مكتمل}} |
 
 ---
 
@@ -169,7 +171,7 @@ scope: Engineering Package Readiness Assessment
 
 | البند | النتيجة |
 |---|---|
-| 7/7 مخرجات هندسية موجودة | **{{PASS}}** |
+| {{N}}/{{N}} مخرجات هندسية منطبقة موجودة (7 أساسية + عقود الأحداث والإشعارات إن انطبقت) | **{{PASS}}** |
 | {{N}}/{{N}} تقارير بوابة جودة | **{{PASS}}** |
 | لا اختراع قرار ({{المسائل المفتوحة}} مرفوعة) | **{{PASS}}** |
 | إحصائيات test-scenarios دقيقة | **{{PASS}}** |
@@ -178,10 +180,10 @@ scope: Engineering Package Readiness Assessment
 ---
 
 ```text
-STATUS = {{APPROVED | CONDITIONALLY_APPROVED | BLOCKED | NEEDS_REVISION}}
+STATUS = {{APPROVED | CONDITIONAL_REVIEW | BLOCKED | NEEDS_REVISION}}
 ```
 
-> {{إن كان مشروطًا: الشروط الحاجبة وغير الحاجبة بمعرّفاتها. وعند الترقية: «رُقّي من CONDITIONALLY_APPROVED في DATE بعد إغلاق … بـDEC-ID» — ويبقى النص السابق أثرًا}}
+> {{إن كان مشروطًا: الشروط الحاجبة وغير الحاجبة بمعرّفاتها. وعند الترقية: «رُقّي من CONDITIONAL_REVIEW في DATE بعد إغلاق … بـDEC-ID» — ويبقى النص السابق أثرًا}}
 
 ---
 

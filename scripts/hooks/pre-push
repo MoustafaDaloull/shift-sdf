@@ -5,15 +5,21 @@
 # يُثبَّت بـ: make hooks   (أو نسخه إلى .git/hooks/pre-push مع chmod +x)
 #
 # فحصٌ **بثوانٍ وبلا قاعدة بيانات** قبل أن تغادر الالتزاماتُ الجهاز:
-#   · الأسرار في كل الملفات المتعقَّبة (`secret-scan.sh --all`) — السرّ المدفوع
-#     يبقى في التاريخ حتى بعد حذفه، وعلاجه تدوير المفتاح لا تعديل الملف.
+#   · الأسرار في **الالتزامات المدفوعة نفسها** (`secret-scan.sh --range`) — كل
+#     سطر أُضيف في أيٍّ منها، لا الشجرة الأخيرة وحدها: سرٌّ أُضيف في التزام وحُذف
+#     في الذي يليه يغادر الجهاز في التاريخ. والسرّ المدفوع علاجه تدوير المفتاح.
 #   · ثم تذكيرٌ بالبوابة المحلية الكاملة لمسار التغيير قبل فتح طلبٍ إلى `main`.
+#
+# المدى يُقرأ من stdin بعقد Git: سطرٌ لكل مرجع `<local_ref> <local_sha>
+# <remote_ref> <remote_sha>`. فرعٌ جديد (remote_sha أصفار) أو طرفٌ بعيد غير
+# موجود محليًا ⟵ `<local_sha> --not --remotes`. الحذف (local_sha أصفار) لا يُفحص.
 #
 # لماذا لا يُشغّل البوابة الكاملة هنا: الدفعُ إلى فرع العمل نسخةٌ احتياطيةٌ حيّة
 # لا ادّعاءُ صحة (§14)، والبوابة الكاملة تستغرق دقائق. الحَكَم يبقى CI على
 # طلب الدمج؛ وهذا الخطّاف يمنع أغلى خطأٍ لا يُصلَح بعد الدفع.
 #
-# التجاوز: لا. `--no-verify` ممنوع مطلقًا (الدستور §6(3)).
+# التجاوز: `--no-verify` ممنوع بحكم الدستور §6(3)، لكنه ممكنٌ تقنيًا — فهذا
+# الخطّاف وسيلة راحة، والبوابة الحاكمة فحص المدى نفسه في CI على طلب الدمج.
 # =============================================================================
 
 set -uo pipefail
@@ -24,7 +30,21 @@ cd "$ROOT" || exit 1
 red()   { printf '\033[31m%s\033[0m\n' "$1"; }
 dim()   { printf '\033[2m%s\033[0m\n' "$1"; }
 
-if ! bash scripts/secret-scan.sh --all; then
+ZERO="$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')"
+FAILED=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -n "${local_sha:-}" ] || continue
+    [ "$local_sha" = "$ZERO" ] && continue                      # حذف مرجع
+    if [ "$remote_sha" = "$ZERO" ] || ! git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
+        range=("$local_sha" --not --remotes)                    # فرع جديد / طرف غير معروف
+    else
+        range=("${remote_sha}..${local_sha}")
+    fi
+    dim "pre-push: $local_ref → $remote_ref"
+    bash scripts/secret-scan.sh --range "${range[@]}" || FAILED=1
+done
+
+if [ "$FAILED" -ne 0 ]; then
     red "pre-push: secret scan failed — nothing was pushed."
     exit 1
 fi

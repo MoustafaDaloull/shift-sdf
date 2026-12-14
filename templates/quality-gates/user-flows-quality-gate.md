@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/quality-gates/user-flows-quality-gate.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/99-quality/user-flows-quality-gate.md
 language: ar
@@ -36,7 +36,7 @@ generalization: reviewed
 
 - `requirements.md`
 - `business-rules.md`
-- `permission-matrix.md`
+- `permission-matrix.md` — **إن وُجد فقط**: يُكتب بعد التدفقات مع حصر الشاشات، فغيابه ليس مرجعًا مفقودًا؛ ويُستعمل بدلًا منه ما في `requirements.md` و`business-rules.md` من أدوار وصلاحيات، واتساق التدفقات مع المصفوفة يُفحص في `screen-quality-gate.md`.
 - `project-decisions.md`
 - `business-rules-global.md`
 - `module-registry.md`
@@ -135,7 +135,7 @@ generalization: reviewed
 
 ## Findings
 
-### QG-[MODULE]-001
+### GF-[MODULE]-001
 - **Severity:** Critical / High / Medium / Low
 - **العنصر المتأثر:** [المعرف أو القسم]
 - **الوصف:** [المشكلة بدقة]

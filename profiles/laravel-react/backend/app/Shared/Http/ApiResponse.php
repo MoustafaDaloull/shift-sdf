@@ -167,9 +167,16 @@ final class ApiResponse
 
     /**
      * استجابة ناجحة بلا محتوى — للعمليات التي لا تُعيد كيانًا.
+     *
+     * بلا جسم: `204` لا تحمل جسمًا بتعريف HTTP (RFC 9110 §15.3.5)، وجسمٌ
+     * يُكتب معها يُسقطه بعض الوسطاء ويقرؤه غيرهم — فلا يُعتمد عليه. (و`null`
+     * وحده لا يكفي: `JsonResponse` تكتب له `{}`، فيُفرَّغ المحتوى صراحةً.)
      */
     public static function noContent(): JsonResponse
     {
-        return response()->json(['success' => true, 'data' => null], 204);
+        $response = new JsonResponse(null, 204);
+        $response->setContent('');
+
+        return $response;
     }
 }

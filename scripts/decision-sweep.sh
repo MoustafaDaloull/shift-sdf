@@ -77,7 +77,15 @@ echo
 bold "=== قرارات مفتوحة · $MODULE ==="
 
 # -- Everything already named in the decision log, in one read --------------
-SETTLED=$(grep -ohE '(OD|CFL|ED|GD|DEC)-[A-Z0-9-]+' "$DECISIONS" 2>/dev/null | sort -u)
+# Without the log nothing can be recognised as settled, so every identifier
+# below reads as open. Said out loud rather than left to look like a backlog.
+SETTLED=""
+if [ -f "$DECISIONS" ]; then
+    SETTLED=$(grep -ohE '(OD|CFL|ED|GD|DEC)-[A-Z0-9-]+' "$DECISIONS" 2>/dev/null | sort -u)
+else
+    red "تنبيه: سجل القرارات غير موجود: $DECISIONS (DECISIONS_FILE في shift.env)"
+    dim "  لا يُعرف ما حُسم في السجل — كل معرّف أدناه يظهر مفتوحًا ما لم يُحسم في سطره."
+fi
 
 # -- One grep per identifier family over the package ------------------------
 # Only the first occurrence of each identifier is kept, with its file and line,
@@ -112,7 +120,7 @@ sweep() {
         [ -z "$id" ] && continue
         local ctx
         ctx=$(sed -n "${line}p" "$file" 2>/dev/null | tr '|' ' ' | sed 's/^[[:space:]]*//' | cut -c1-88)
-        if [ "$flag" = "-" ] && printf '%s' "$ctx" | grep -qE 'DEC-[A-Z]|CR-[0-9]'; then
+        if [ "$flag" = "-" ] && grep -qE 'DEC-[A-Z]|CR-[0-9]' <<<"$ctx"; then
             flag="r"
         fi
         enriched="$enriched$flag|$id|$file|$line|$ctx
@@ -153,7 +161,7 @@ sweep "فجوات (GD)"                'GD-[0-9]{2}'
 # what lets them be raised in the same batch instead of one slice at a time.
 echo
 bold "بوابات القرار البشري التي تشير إليها الحزمة"
-GATES=$(grep -rhoE 'HG-[IE]-[0-9]{2}' "$DOCS" --include='*.md' 2>/dev/null | sort | uniq -c | sort -rn)
+GATES=$(grep -rhoE 'HG-[IEM]-[0-9]{2}' "$DOCS" --include='*.md' 2>/dev/null | sort | uniq -c | sort -rn)
 if [ -n "$GATES" ]; then
     printf '%s\n' "$GATES" | sed 's/^ */  /'
 else

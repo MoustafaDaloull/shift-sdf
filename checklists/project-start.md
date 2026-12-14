@@ -2,7 +2,7 @@
 document_type: Framework Checklist
 framework: Shift SDF
 file: checklists/project-start.md
-version: 0.2.0
+version: 0.2.1
 status: DRAFT
 language: ar
 ---
@@ -33,7 +33,8 @@ language: ar
 - [ ] إنشاء المستودع على GitHub، الفرع الافتراضي `main`، حماية `main` (فحص مطلوب باسم «بوابات الجودة»، لا دفع مباشر).
 - [ ] نسخ `scripts/` كاملًا وملء `scripts/config/shift.env` و`modules.tsv` و`protected-paths.txt`.
 - [ ] نسخ `profiles/<stack>/` إلى الجذر (`docker/` · `.github/` · `Makefile` · هياكل `backend/` و`frontend/`).
-- [ ] تثبيت الخطافات: `make hooks` أو نسخ `scripts/hooks/*` إلى `.git/hooks/` يدويًا.
+- [ ] تثبيت الخطافات: `make hooks` أو نسخ `scripts/hooks/*` إلى `"$(git rev-parse --git-path hooks)"/` يدويًا. الخطّاف تيسيرٌ يتخطّاه `--no-verify`؛ البوابة الحاكمة هي CI.
+- [ ] في `shift.env`: `I18N_CLIENT_ENTRIES` و`I18N_EXCLUDE_REGEX` مضبوطان لمشروعك إن كانت له واجهة (فارغان افتراضيًا ويخرج الفحص بـ`2`)؛ وأي بوابة في `SUSPENDED_GATES` أو `MANUAL_ONLY_GATES` بجوارها معرّف قرار `DEC-<AREA>-<NNN>` في `SUSPENSION_DECISION` / `MANUAL_ONLY_DECISION`، وإلا خرجت التشغيلة بـ`2`.
 - [ ] `.gitignore` مفحوص: لا نمط يبتلع ملفًا مشروعًا (`lessons/README.md L-015`).
 - [ ] لا سر في المستودع: `.env.example` فقط، والأسرار في مدير أسرار أو خارج المستودع.
 
@@ -44,7 +45,7 @@ language: ar
 - [ ] `CLAUDE-ENGINEERING.md` ← `governance/engineering-instructions.md`.
 - [ ] `CLAUDE-PHASE0.md` ← `governance/phase0-instructions.md`.
 - [ ] `PROJECT-BASELINE.md` ← `governance/project-baseline-template.md`، مملوء §1 و§2 و§11 و§13 على الأقل.
-- [ ] استبدال كل `{{...}}` في الملفات الخمسة. أمر الفحص: `grep -rn '{{' *.md`.
+- [ ] استبدال كل `{{...}}` في الملفات الخمسة. أمر الفحص: `grep -rn '{{' --include='*.md' .` يعود فارغًا (خارج `docs/source/`).
 - [ ] **الذاكرة الدائمة للوكيل** (إن وُجدت) تحمل نقطة الاستئناف وقرارات المالك والدروس — لا نسخة من الوثائق؛ وكل جلسة تنتهي بنقطة استئناف مكتوبة (الفرع · البصمة · ما بقي · الأرقام التالية).
 
 ## 4. شجرة الوثائق
@@ -52,7 +53,7 @@ language: ar
 - [ ] `docs/00-product/`: `brd.md` · `glossary.md` · `business-rules-global.md` · `module-registry.md` · `identifier-alias-map.md` · `project-decisions.md` وفهارسه من `governance/decisions/` · `change-requests/`.
 - [ ] `docs/01-modules/<module>/` لكل موديول مسجَّل، من `templates/module/`.
 - [ ] `docs/02-design/`: `design-system.md` (محميّ بعد اعتماده) · خرائط التنقل · النماذج الثابتة.
-- [ ] `docs/03-development/`: المعايير الـ14 من `standards/` · `architecture.md` من قالبه · `adr/` · `implementation/` من `templates/implementation/`.
+- [ ] `docs/03-development/`: كل المعايير من `standards/` (ومنها `data-dictionary.md`) · `architecture.md` من قالبه · `adr/` · `implementation/` من `templates/implementation/`.
 - [ ] `docs/99-quality/`: بوابات التوثيق من `templates/quality-gates/` (المستوى الكامل) أو مجلد فارغ للتقارير.
 
 ## 5. سجل الموديولات والمعرّفات

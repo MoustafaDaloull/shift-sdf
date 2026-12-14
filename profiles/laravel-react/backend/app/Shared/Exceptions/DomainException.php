@@ -82,6 +82,17 @@ abstract class DomainException extends RuntimeException
         return [];
     }
 
+    /**
+     * ترويسات HTTP تخرج مع الاستجابة (`Retry-After` مثلًا) — لا تحمل شيئًا
+     * يمنعه `ECS-009`، ويضيفها المُصيِّر كما هي.
+     *
+     * @return array<string, string>
+     */
+    public function responseHeaders(): array
+    {
+        return [];
+    }
+
     public static function assertErrorCodeFormat(string $code): void
     {
         if (preg_match(self::CODE_PATTERN, $code) !== 1) {

@@ -51,11 +51,20 @@ dim()   { printf '\033[2m%s\033[0m\n' "$1"; }
 
 usage() { sed -n '/^# Usage:/,/^# ====/p' "$0" | sed 's/^# \{0,2\}//;$d'; }
 
+# An option given without its value used to crash on `$2` under `set -u`.
+need_value() {
+    if [ "$2" -lt 2 ] || [ -z "$3" ] || [ "${3#-}" != "$3" ]; then
+        red "الخيار $1 يحتاج قيمة"
+        usage >&2
+        exit 2
+    fi
+}
+
 CODE=""; KIND=""; NAME=""; SRC_ID=""; TABLE=""
 while [ $# -gt 0 ]; do
     case "$1" in
-        --id)    SRC_ID="$2"; shift 2 ;;
-        --table) TABLE="$2";  shift 2 ;;
+        --id)    need_value "$1" $# "${2:-}"; SRC_ID="$2"; shift 2 ;;
+        --table) need_value "$1" $# "${2:-}"; TABLE="$2";  shift 2 ;;
         -h|--help) usage; exit 0 ;;
         *)
             if   [ -z "$CODE" ]; then CODE="$1"
@@ -68,6 +77,19 @@ done
 
 if [ -z "$CODE" ] || [ -z "$KIND" ] || [ -z "$NAME" ]; then
     usage >&2
+    exit 2
+fi
+
+# NAME becomes a class name and a file name (a table name for `migration`), and
+# --table is written into PHP source: anything else would be a broken class, a
+# path outside the module, or text injected into the generated file.
+if [ "$KIND" = "migration" ]; then
+    [[ "$NAME" =~ ^[a-z0-9_]+$ ]] || { red "اسم جدول غير صالح: «$NAME» — [a-z0-9_] فقط"; exit 2; }
+else
+    [[ "$NAME" =~ ^[A-Z][A-Za-z0-9]*$ ]] || { red "اسم صنف غير صالح: «$NAME» — PascalCase: [A-Z][A-Za-z0-9]*"; exit 2; }
+fi
+if [ -n "$TABLE" ] && ! [[ "$TABLE" =~ ^[a-z0-9_]+$ ]]; then
+    red "اسم جدول غير صالح في --table: «$TABLE» — [a-z0-9_] فقط"
     exit 2
 fi
 
@@ -105,10 +127,10 @@ if [ -z "$SRC_ID" ]; then
     exit 2
 fi
 case "$SRC_ID" in
-    ENT-"$UPPER"-*|API-"$UPPER"-*|US-"$UPPER"-*|TS-"$UPPER"-*|BR-"$UPPER"-*|FR-"$UPPER"-*) ;;
+    ENT-"$UPPER"-*|API-"$UPPER"-*|US-"$UPPER"-*|"$SCENARIO_ID_PREFIX"-"$UPPER"-*|BR-"$UPPER"-*|FR-"$UPPER"-*) ;;
     *)
         red "المعرّف $SRC_ID لا يخصّ الموديول $UPPER"
-        dim "الصيغة: ENT|API|US|TS|BR|FR-$UPPER-###"
+        dim "الصيغة: ENT|API|US|$SCENARIO_ID_PREFIX|BR|FR-$UPPER-###"
         exit 2 ;;
 esac
 
@@ -128,7 +150,11 @@ if [ -n "$DOC_DIR" ] && [ -d "$MODULES_DOCS_DIR/$DOC_DIR" ]; then
 fi
 [ -z "$DOC_HINT" ] && DOC_HINT="راجع حزمة الموديول"
 
-MOD_PATH="$BACKEND/app/Modules/$MODULE_DIR"
+# Namespace and directory both derive from MODULES_NAMESPACE (PSR-4:
+# `App\` -> `app/`), the same derivation arch-check.sh uses - a hard-coded
+# `App\Modules` scaffolded into a directory the boundary gate never scans.
+MOD_NS="${MODULES_NAMESPACE}\\${MODULE_DIR}"
+MOD_PATH="$BACKEND/$(printf '%s' "$MODULES_NAMESPACE" | sed -e 's|\\|/|g' -e 's|^App/|app/|' -e 's|^App$|app|')/$MODULE_DIR"
 API_RESPONSE_FQCN="$SHARED_API_RESPONSE_CLASS"
 API_RESPONSE_SHORT="${SHARED_API_RESPONSE_CLASS##*\\}"
 CONTRACTS_NS="$SHARED_CONTRACTS_NS"
@@ -142,6 +168,24 @@ write_file() {
     mkdir -p "$(dirname "$path")"
     printf '%s' "$body" > "$path"
     green "أُنشئ: $path"
+}
+
+# RS-013 - the table prefix is the module code. Unprefixed reference tables
+# are the one documented exception (UNPREFIXED_TABLE_MODULES), and it is
+# declared here rather than silently tolerated. Applied to `migration <table>`
+# and to `model --table` alike: a model pointed at another module's table is
+# the same boundary breach.
+check_table_prefix() {
+    case "$1" in
+        "${TABLE_PREFIX}_"*) ;;
+        *)
+            case " ${UNPREFIXED_TABLE_MODULES:-} " in
+                *" $TABLE_PREFIX "*) dim "جدول مرجعي بلا بادئة — الاستثناء الموثَّق لـ$UPPER" ;;
+                *)
+                    red "RS-013 — بادئة الجدول يجب أن تكون ${TABLE_PREFIX}_ : $1"
+                    exit 2 ;;
+            esac ;;
+    esac
 }
 
 case "$KIND" in
@@ -161,7 +205,7 @@ request)
 
 declare(strict_types=1);
 
-namespace App\\Modules\\$MODULE_DIR\\Http\\Requests;
+namespace $MOD_NS\\Http\\Requests;
 ${IMPORT:+
 $IMPORT}
 
@@ -187,7 +231,7 @@ controller)
 
 declare(strict_types=1);
 
-namespace App\\Modules\\$MODULE_DIR\\Http\\Controllers;
+namespace $MOD_NS\\Http\\Controllers;
 
 use $API_RESPONSE_FQCN;
 use Illuminate\\Http\\JsonResponse;
@@ -212,7 +256,7 @@ service)
 
 declare(strict_types=1);
 
-namespace App\\Modules\\$MODULE_DIR\\Application\\Services;
+namespace $MOD_NS\\Application\\Services;
 
 /**
  * \`$SRC_ID\` — TODO: the business rule this carries (CS-002 wants the why).
@@ -231,11 +275,12 @@ model)
         red "--table إلزامي للنموذج (بادئته تُفحص بـRS-013)"
         exit 2
     fi
+    check_table_prefix "$TABLE"
     write_file "$MOD_PATH/Domain/Models/${NAME}.php" "<?php
 
 declare(strict_types=1);
 
-namespace App\\Modules\\$MODULE_DIR\\Domain\\Models;
+namespace $MOD_NS\\Domain\\Models;
 
 use Illuminate\\Database\\Eloquent\\Model;
 
@@ -258,19 +303,7 @@ final class $NAME extends Model
 
 migration)
     TABLE="$NAME"
-    # RS-013 - the table prefix is the module code. Unprefixed reference tables
-    # are the one documented exception (UNPREFIXED_TABLE_MODULES), and it is
-    # declared here rather than silently tolerated.
-    case "$TABLE" in
-        "${TABLE_PREFIX}_"*) ;;
-        *)
-            case " ${UNPREFIXED_TABLE_MODULES:-} " in
-                *" $TABLE_PREFIX "*) dim "جدول مرجعي بلا بادئة — الاستثناء الموثَّق لـ$UPPER" ;;
-                *)
-                    red "RS-013 — بادئة الجدول يجب أن تكون ${TABLE_PREFIX}_ : $TABLE"
-                    exit 2 ;;
-            esac ;;
-    esac
+    check_table_prefix "$TABLE"
     STAMP=$(date +%Y_%m_%d_%H%M%S)
     write_file "$MOD_PATH/Infrastructure/Migrations/${STAMP}_create_${TABLE}_table.php" "<?php
 
@@ -309,7 +342,7 @@ return new class extends Migration
     ;;
 
 test)
-    write_file "$BACKEND/tests/Feature/Modules/$MODULE_DIR/${NAME}Test.php" "<?php
+    write_file "$BACKEND_TESTS_DIR/Feature/Modules/$MODULE_DIR/${NAME}Test.php" "<?php
 
 declare(strict_types=1);
 

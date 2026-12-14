@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/module/screens/SCR-XXX-NNN.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/01-modules/auctions/screens/SCR-AUC-001.md
 language: ar
@@ -24,17 +24,17 @@ phase: {{PHASE}}
 priority: {{Must | Should | Could}}
 status: {{مسودة | جاهز للمراجعة | معتمد}}
 last_updated: {{DATE}}
-version: "{{X.Y}}"
+document_version: "{{X.Y}}"
 ---
 ```
 
 ## قواعد هذه الوثيقة
 
 - ملف واحد لكل صفّ في `screen-inventory.md`، باسم المعرّف نفسه. المعرّف والأولوية والمرحلة تُنسخ من الحصر لا العكس.
-- الأقسام العشرة إلزامية؛ القسم غير المنطبق يُكتب فيه «لا ينطبق — السبب» ولا يُحذف.
+- الأقسام العشرة إلزامية (وسجل الإصدارات بعدها)؛ القسم غير المنطبق يُكتب فيه «لا ينطبق — السبب» ولا يُحذف.
 - معايير القبول: `AC-SCR-{{MODULE_CODE}}-NNN-NNN` — متسلسلة داخل الشاشة · ثابتة · قابلة للاختبار؛ وهي مصدر سيناريوهات اختبار الواجهة.
 - كل Action يحدد: **من يراه** · **متى يتاح** · **ما يفعله** · **يحتاج تأكيدًا؟** · **رسالة النجاح** · **بعد النجاح**. والإجراء التدميري أو المالي أو غير العكوس يحتاج Confirmation.
-- حالات الشاشة من مفردات ثابتة: `Initial` · `Loading` · `Empty` · `Validation Error` · `Error` · `Success` · `Permission Denied` · `Disabled` · `Pending` · `Not Found` — حسب الانطباق، **ولا حالة مخترعة** غير مسنودة بتدفق أو قاعدة.
+- حالات الشاشة من **القائمة الموحّدة** (هي نفسها في `screen-quality-gate.md`): `Initial` · `Loading` · `Empty` · `Validation Error` · `Error` · `Success` · `Permission Denied` · `Read-only` · `Restricted` · `Disabled` · `Pending` · `Offline/Retry` · `Not Found` · `Archived/Expired`. الأساسية دائمًا: `Initial` · `Loading` · `Empty` · `Error` · `Success` · `Permission Denied`؛ والبقية حسب الانطباق، **ولا حالة مخترعة** خارج القائمة أو غير مسنودة بتدفق أو قاعدة.
 - بنية المحتوى (§3) رسم نصّي للتخطيط والترتيب؛ لا تفرض تفاصيل بصرية خارج ما يلزم المواصفة — المرجع البصري الحاكم نظام التصميم والنموذج المعتمد.
 - القيم القابلة للضبط (مهل · حدود · مبالغ) لا تُكتب رقمًا هنا إلا موسومةً `PROPOSED` أو مسنودةً بقرار؛ وإلا تُحال إلى موديول الإعدادات.
 - النموذج متعدد الخطوات: لا «السابق» في الخطوة الأولى، و«التالي» لا ينتقل قبل صحة حقول الخطوة، والإرسال يعود إلى خطوة الخطأ.
@@ -57,7 +57,7 @@ version: "{{X.Y}}"
 | المتطلبات ذات الصلة | FR-{{MODULE_CODE}}-NNN |
 | التدفقات ذات الصلة | FLOW-{{MODULE_CODE}}-NNN |
 | قواعد العمل ذات الصلة | BR-{{MODULE_CODE}}-NNN |
-| الصلاحيات ذات الصلة | PM-{{MODULE_CODE}}-NNN ({{ROLE_A}} فقط) |
+| الصلاحيات ذات الصلة | PM-{{MODULE_CODE}}-NNN · PM-{{MODULE_CODE}}-NNN (صفوف إجراءات الشاشة في `permission-matrix.md`) |
 | المرحلة | {{PHASE}} |
 | الأولوية | {{Must}} |
 
@@ -140,6 +140,7 @@ version: "{{X.Y}}"
 | Loading | {{مؤشر تحميل — الإجراء مُعطَّل}} |
 | Empty | {{رسالة الحالة الفارغة + التوجيه}} |
 | Validation Error | {{تمييز الحقول الناقصة مع رسالة}} |
+| Error | {{رسالة الخطأ + إعادة المحاولة}} |
 | Success | {{رسالة ثم توجيه}} |
 | Permission Denied | {{رسالة الرفض}} |
 
@@ -174,3 +175,11 @@ version: "{{X.Y}}"
 |---|---|
 | AC-SCR-{{MODULE_CODE}}-NNN-001 | {{معيار قابل للاختبار — مثال: لا تظهر الشاشة إلا لـ{{ROLE_A}}؛ باقي الأدوار ترى رسالة رفض.}} |
 | AC-SCR-{{MODULE_CODE}}-NNN-002 | {{…}} |
+
+---
+
+## 11. سجل الإصدارات
+
+| الإصدار | التاريخ | التغيير | الحالة |
+|---|---|---|---|
+| 1.0 | {{DATE}} | إنشاء مواصفة SCR-{{MODULE_CODE}}-NNN | مسودة |

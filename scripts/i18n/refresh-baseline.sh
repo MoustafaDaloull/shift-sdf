@@ -31,10 +31,25 @@ export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-$COMPOSE_PROJECT_BASE}"
 DC="docker compose --project-directory . -f $COMPOSE_DIR/$COMPOSE_BASE_FILE -f $COMPOSE_DIR/$COMPOSE_DEV_FILE"
 OUT="$I18N_BASELINE_FILE"
 
+if [ -z "${I18N_CLIENT_ENTRIES// /}" ]; then
+    echo "I18N_CLIENT_ENTRIES فارغة في scripts/config/shift.env — سمِّ نقاط دخول تطبيق العملاء أولًا" >&2
+    exit 2
+fi
+
+# Same object as quality.sh's _i18n_config_json — every value JSON-escaped,
+# not only excludeRegex (a `"` or `\` in any other value broke the object).
+_json_str() {
+    local v="$1"
+    v="${v//\\/\\\\}"
+    v="${v//\"/\\\"}"
+    printf '"%s"' "$v"
+}
 src="${FRONTEND_SRC#"$FRONTEND_DIR"/}"
-cfg=$(printf '{"src":"%s","locales":"%s","primary":"%s","secondary":"%s","entries":"%s","excludeRegex":"%s","translateFn":"%s"}' \
-    "$src" "$src/$I18N_LOCALES_SUBDIR" "$I18N_PRIMARY_LOCALE" "$I18N_SECONDARY_LOCALE" \
-    "$I18N_CLIENT_ENTRIES" "$(printf '%s' "$I18N_EXCLUDE_REGEX" | sed 's/\\/\\\\/g; s/"/\\"/g')" "$I18N_TRANSLATE_FN")
+cfg=$(printf '{"src":%s,"locales":%s,"primary":%s,"secondary":%s,"entries":%s,"excludeRegex":%s,"translateFn":%s}' \
+    "$(_json_str "$src")" "$(_json_str "$src/$I18N_LOCALES_SUBDIR")" \
+    "$(_json_str "$I18N_PRIMARY_LOCALE")" "$(_json_str "$I18N_SECONDARY_LOCALE")" \
+    "$(_json_str "$I18N_CLIENT_ENTRIES")" "$(_json_str "$I18N_EXCLUDE_REGEX")" \
+    "$(_json_str "$I18N_TRANSLATE_FN")")
 
 mkdir -p "$(dirname "$OUT")"
 { printf 'globalThis.SHIFT_I18N = %s;\n' "$cfg"; cat scripts/i18n/i18n-check.cjs; } \

@@ -2,7 +2,7 @@
 document_type: Stack Profile
 framework: Shift SDF
 file: profiles/laravel-react/docker/README.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docker/README.md
 language: ar
@@ -54,11 +54,14 @@ docker compose --project-directory . \
   -f docker/compose/compose.dev.yaml \
   exec -T php sh -lc "cd /var/www/html && php artisan migrate --force && php artisan db:seed --force"
 
-# 6. تثبيت خطّافَي Git — مرة واحدة على كل نسخة. الخطّافان لا يُستنسخان مع
-#    المستودع. خطّافٌ في scripts/hooks/ لا يُنسخ = بوابة غير موجودة.
-cp scripts/hooks/pre-commit  .git/hooks/pre-commit
-cp scripts/hooks/post-commit .git/hooks/post-commit
-chmod +x .git/hooks/pre-commit .git/hooks/post-commit
+# 6. تثبيت خطّافات Git الثلاثة — مرة واحدة على كل نسخة (= `make hooks`). الخطّافات
+#    لا تُستنسخ مع المستودع. خطّافٌ في scripts/hooks/ لا يُنسخ = بوابة غير موجودة.
+#    المجلد من `git rev-parse --git-path hooks` لا `.git/hooks`: في شجرة عمل
+#    `.git` ملفٌ لا مجلد، ومع `core.hooksPath` لا يُقرأ `.git/hooks` أصلًا.
+d="$(git rev-parse --git-path hooks)"; mkdir -p "$d"
+for h in pre-commit post-commit pre-push; do
+  cp "scripts/hooks/$h" "$d/$h" && chmod +x "$d/$h"
+done
 ```
 
 > **لماذا الخطوة 3 ليست تفصيلًا:** مُشغِّل GitHub مستخدمه `1001` والقالب يثبّت `1000`، فكانت الحاوية لا تملك النسخة المربوطة وتسقط الكتابة في `storage/logs` — وهو ما أفشل تشغيل CI في المشروع المرجعي. لا يظهر على ويندوز لأن Docker Desktop يعرض كل ربط بـ`0777`. ملف `ci.yml` في هذا الملف الشخصي يضبطها آليًّا.
@@ -79,6 +82,10 @@ chmod +x .git/hooks/pre-commit .git/hooks/post-commit
 | MySQL | 127.0.0.1:3306 |
 | Redis (طابور + جلسات) | 127.0.0.1:6379 |
 | Redis (ذاكرة مؤقتة) | 127.0.0.1:6380 |
+
+كل المنافذ المنشورة مربوطة بـ`127.0.0.1` لا بـ`0.0.0.0` (Shift SDF 0.2.5)، فلا تصل
+إليها أجهزة الشبكة المحلية. وNginx يستمع **داخل الحاوية** على `8080` (صورة
+`nginx-unprivileged`)؛ فمن داخل شبكة Compose يُنادى `http://nginx:8080`.
 
 ---
 
@@ -138,6 +145,21 @@ MySQL ونسختا Redis على `backend` فقط، فلا مسار لها من �
 
 **مُتحقَّق منه:** حاوية `node` (على `frontend` فقط) لا تصل إلى `mysql` ولا `redis`،
 بينما `php` تصل إليها جميعاً.
+
+**وفي الإنتاج شبكة ثالثة `egress`** (Shift SDF 0.2.5): `backend` داخلية بلا بوابة،
+وكانت `php` و`queue` و`scheduler` عليها وحدها — فلا تصل إلى MySQL وRedis المُدارتين
+ولا إلى SMTP ولا إلى أي واجهة خارجية. `egress` جسرٌ عادي للخروج فقط (لا منفذ
+منشور إليه)، وNginx و`web` ليسا عليه.
+
+### 4.1A Nginx بلا صلاحيات
+
+الصورة `nginxinc/nginx-unprivileged`: الرئيسي والعمّال بالمعرّف 101 من أول تعليمة،
+والاستماع على `8080`، وملف `pid` وكل مسارات الملفات المؤقتة في `/tmp`. **السبب
+مقيس:** صورة `nginx` المعتادة تبدأ رئيسيَّها جذرًا وتحتاج `CHOWN/SETUID/SETGID`
+لتنزل إلى مستخدم العمّال، و`compose.prod.yaml` يُسقط كل القدرات — فكانت صورتا
+الإنتاج (`api` و`web`) **لا تقلعان أصلًا**:
+`chown("/tmp/nginx_client_body", 101) failed (1: Operation not permitted)`.
+الآن `cap_drop: [ALL]` بلا أي استثناء، ولا حتى `NET_BIND_SERVICE`.
 
 ### 4.2 عامل الطابور والمجدول حاويات منفصلة
 
@@ -272,8 +294,16 @@ docker compose exec -e XDEBUG_MODE=coverage php php artisan test --coverage
 
 - `.env` مُستثنى في `.gitignore` و`.dockerignore`.
 - `compose.prod.yaml` يستخدم `${VAR:?}` فيفشل بوضوح إن غاب السر.
+- لكن `:?` يفحص **الوجود** لا المحتوى: قيم القالب الوهمية تمرّ منه. لذلك يقرأ
+  `make prod-build`/`make prod-up` ملفَّ بيئة إنتاج **صريحًا** (`PROD_ENV_FILE`،
+  الافتراضي `.env.production`، لا يُودَع) عبر `--env-file` لا `.env` التطوير، ويسبقهما
+  `make prod-preflight` (`docker/prod-preflight.sh`) الذي يرفض مفتاح القالب العام
+  و`change_me` و`{{…}}` ونطاقات example ومضيفي حزمة التطوير (Shift SDF 0.2.5).
 - في الإنتاج تُحقن القيم من **مدير أسرار** عبر المنصة.
 - كلمة مرور Redis تُمرَّر كوسيط سطر أوامر لا داخل `redis.conf` المُودَع في Git.
+  **مقايضة معلنة:** القيمة تظهر في `docker inspect` كما تظهر في بيئة الحاوية التي
+  يحتاجها فحص الصحة أصلًا، فنقلُها إلى ملف مولَّد لا يُخفيها؛ وهذه الخدمة للتطوير
+  والاختبار وحدهما — الإنتاج Redis مُدار (التفصيل في `compose.yaml`).
 
 > **تنبيه:** غيّر كلمات المرور في `.env` قبل أي استخدام حقيقي: `openssl rand -base64 24`.
 

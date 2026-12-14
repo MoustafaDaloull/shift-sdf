@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/quality-gates/data-model-quality-gate.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/99-quality/data-model-quality-gate.md
 language: ar
@@ -39,7 +39,7 @@ generalization: reviewed
 - `user-flows.md`
 - `screen-inventory.md`
 - `screens/`
-- `api-contracts.md`
+- `api-contracts.md` — **إن وُجد فقط**: يُكتب بعد نموذج البيانات، فغيابه في الجولة الأولى ليس مرجعًا مفقودًا ولا يُسجَّل `OPEN`؛ واتساق النموذج مع العقود يُفحص في `api-contract-quality-gate.md` وبوابة الجاهزية.
 - `module-registry.md`
 - `business-rules-global.md`
 - `قرارات المشروع ومراجع الموديولات المالكة`
@@ -89,7 +89,7 @@ generalization: reviewed
 - [ ] حالة السجل والحذف والأرشفة والإخفاء والتعطيل مميزة بوضوح.
 - [ ] Audit Log والاحتفاظ والاسترجاع وAnonymization محددة عند الحاجة.
 - [ ] Versioning أو optimistic locking مذكوران عند الحاجة.
-- [ ] حقول الشاشات وAPI متسقة مع النموذج.
+- [ ] حقول الشاشات متسقة مع النموذج (وAPI إن وُجدت عقوده).
 - [ ] قيود البيانات تطابق قواعد التحقق ورسائل الخطأ.
 
 ### الجودة التقنية
@@ -145,7 +145,7 @@ generalization: reviewed
 
 ## Findings
 
-### QG-[MODULE]-001
+### GF-[MODULE]-001
 - **Severity:** Critical / High / Medium / Low
 - **العنصر المتأثر:** [المعرف أو القسم]
 - **الوصف:** [المشكلة بدقة]

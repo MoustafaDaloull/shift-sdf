@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/quality-gates/user-stories-quality-gate.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/99-quality/user-stories-quality-gate.md
 language: ar
@@ -65,14 +65,15 @@ generalization: reviewed
 - [ ] كل Story تحمل معرفًا مثل `US-[MODULE]-###`.
 - [ ] مرتبطة بـ Epic أو Capability مناسب.
 - [ ] الصياغة توضح الدور والهدف والقيمة أو صيغة تشغيلية مبررة.
-- [ ] الأولوية والمرحلة والحالة محددة.
+- [ ] الأولوية (في العنوان) والمرحلة والحالة (سطر «المرحلة والحالة» في القالب) محددة.
 - [ ] لا تجمع أكثر من هدف مستقل كبير في Story واحدة دون تفكيك.
 
 ### التتبع والنطاق
 
-- [ ] كل Story مرتبطة بمتطلب أو Rule أو Flow.
+- [ ] كل Story لها سطر «المصادر» بمعرّفات مسكوكة (`FR-*` · `FLOW-*` · `API-*` · `SCR-*` · `BR-*`).
+- [ ] معايير القبول بصيغة `AC-US-[MODULE]-###-##`.
 - [ ] لا تتجاوز حدود الموديول أو المرحلة.
-- [ ] الاعتماديات على الموديولات الأخرى واضحة.
+- [ ] الاعتماديات (سطر «الاعتماديات» في القالب) على القصص والموديولات الأخرى واضحة.
 - [ ] العناصر المؤجلة أو خارج النطاق لا تدخل في Definition of Done.
 - [ ] لا توجد Story بلا قيمة أعمال أو مستخدم أو تشغيل.
 
@@ -86,7 +87,7 @@ generalization: reviewed
 
 ### Definition of Done والتنفيذ
 
-- [ ] DoD يشير إلى UX/API/Data/Tests حسب الحاجة.
+- [ ] سطر «DoD» يُحيل إلى تعريف الإنجاز المعتمد، ويذكر ما يزيد عليه (UX/API/Data/Tests) حسب الحاجة.
 - [ ] التحقق والرسائل والأمان والتدقيق والـ Analytics مذكورة عند الحاجة.
 - [ ] المخاطر والقرارات المفتوحة واضحة.
 - [ ] القصة قابلة للتقدير والتنفيذ ضمن دورة منطقية أو مقسمة.
@@ -139,7 +140,7 @@ generalization: reviewed
 
 ## Findings
 
-### QG-[MODULE]-001
+### GF-[MODULE]-001
 - **Severity:** Critical / High / Medium / Low
 - **العنصر المتأثر:** [المعرف أو القسم]
 - **الوصف:** [المشكلة بدقة]

@@ -12,7 +12,8 @@
 #   CI   — بطيء ويحتاج قاعدة بيانات: الاختبارات · PHPStan · Deptrac
 #
 # التجاوز: git commit --no-verify — للطوارئ فقط ويُذكر سببه في رسالة الالتزام
-#          (AS-021). فحص الأسرار لا يُتجاوَز بحال.
+#          (AS-021). وهو يتخطّى فحص الأسرار هنا أيضًا: الخطّاف وسيلة راحة تُمسك
+#          الخطأ مبكرًا، والبوابة الحاكمة CI على طلب الدمج (`secret-scan.sh --range`).
 # =============================================================================
 
 set -uo pipefail
@@ -28,28 +29,37 @@ red()   { printf '\033[31m%s\033[0m\n' "$1"; }
 green() { printf '\033[32m%s\033[0m\n' "$1"; }
 dim()   { printf '\033[2m%s\033[0m\n' "$1"; }
 
-STAGED=$(git diff --cached --name-only --diff-filter=ACM)
-[ -z "$STAGED" ] && exit 0
+# قائمة مفصولة بـNUL (اسمٌ فيه فراغ لا يُقسَم)، و`ACMRT` لا `ACM`: ملفٌّ أُعيدت
+# تسميته أو تغيّر نوعه محتواه جديد على الفهرس.
+STAGED=()
+while IFS= read -r -d '' f; do STAGED+=("$f"); done \
+    < <(git -c core.quotePath=false diff --cached --name-only -z --diff-filter=ACMRT)
+[ "${#STAGED[@]}" -eq 0 ] && exit 0
 
 echo
 dim "pre-commit — $PROJECT_NAME"
 
-# ── 1) الأسرار وملفات البيئة — غير قابل للتجاوز ─────────────────────────────
+# ── 1) الأسرار وملفات البيئة ────────────────────────────────────────────────
 if ! bash scripts/secret-scan.sh; then
     FAILED=1
 fi
 
 # ── 2) الأنواع الصارمة في ملفات PHP الجديدة (CS-010) ────────────────────────
-PHP_STAGED=$(echo "$STAGED" | grep -E "^$BACKEND_DIR/(app|tests|database)/.*\.php$" || true)
-if [ -n "$PHP_STAGED" ]; then
-    MISSING=""
-    for f in $PHP_STAGED; do
+PHP_STAGED=()
+for f in "${STAGED[@]}"; do
+    case "$f" in
+        "$BACKEND_DIR"/app/*.php|"$BACKEND_DIR"/tests/*.php|"$BACKEND_DIR"/database/*.php) PHP_STAGED+=("$f") ;;
+    esac
+done
+if [ "${#PHP_STAGED[@]}" -gt 0 ]; then
+    MISSING=()
+    for f in "${PHP_STAGED[@]}"; do
         [ -f "$f" ] || continue
-        head -5 "$f" | grep -q "declare(strict_types=1)" || MISSING="$MISSING\n    $f"
+        grep -q "declare(strict_types=1)" < <(head -5 "$f") || MISSING+=("$f")
     done
-    if [ -n "$MISSING" ]; then
+    if [ "${#MISSING[@]}" -gt 0 ]; then
         red "✗ CS-010 — ملف PHP بلا declare(strict_types=1):"
-        printf "$MISSING\n"
+        printf '    %s\n' "${MISSING[@]}"
         FAILED=1
     else
         green "✓ CS-010 — الأنواع الصارمة"
@@ -71,14 +81,20 @@ fi
 #
 # و`ps -q php` يعطي الجوابَ الصحيح: سطرُ معرّفٍ لكل حاويةٍ قائمة، وفراغٌ حين
 # لا شيء. **ولا يُضعَّف شيء:** التنسيقُ يبقى مفروضًا في `quality.sh` وفي CI.
-if [ -n "$PHP_STAGED" ]; then
-    DC="docker compose --project-directory . -f $COMPOSE_DIR/$COMPOSE_BASE_FILE -f $COMPOSE_DIR/$COMPOSE_DEV_FILE"
-    if [ -n "$($DC ps -q "$PHP_SERVICE" 2>/dev/null)" ]; then
-        REL=$(echo "$PHP_STAGED" | sed "s|^$BACKEND_DIR/||" | tr '\n' ' ')
-        if $DC exec -T "$PHP_SERVICE" sh -lc "cd $PHP_WORKDIR && ./vendor/bin/pint --test $REL" >/dev/null 2>&1; then
+#
+# أسماء الملفات تُمرَّر **معاملاتٍ** إلى `sh -lc` لا نصًّا داخل الأمر: اسمٌ فيه
+# فراغ أو `;` أو `$(…)` كان يُقسَم أو يُنفَّذ داخل الحاوية.
+if [ "${#PHP_STAGED[@]}" -gt 0 ]; then
+    DC=(docker compose --project-directory . -f "$COMPOSE_DIR/$COMPOSE_BASE_FILE" -f "$COMPOSE_DIR/$COMPOSE_DEV_FILE")
+    if [ -n "$("${DC[@]}" ps -q "$PHP_SERVICE" 2>/dev/null)" ]; then
+        REL=()
+        for f in "${PHP_STAGED[@]}"; do REL+=("${f#"$BACKEND_DIR"/}"); done
+        # shellcheck disable=SC2016  # التوسيع مقصود داخل sh الحاوية لا هنا
+        if "${DC[@]}" exec -T "$PHP_SERVICE" sh -lc 'cd "$1" && shift && ./vendor/bin/pint --test "$@"' \
+                sh "$PHP_WORKDIR" "${REL[@]}" >/dev/null 2>&1; then
             green "✓ التنسيق (Pint)"
         else
-            red "✗ التنسيق — شغّل: make fmt  (أو: $DC exec $PHP_SERVICE ./vendor/bin/pint)"
+            red "✗ التنسيق — شغّل: make fmt  (أو: ${DC[*]} exec $PHP_SERVICE ./vendor/bin/pint)"
             FAILED=1
         fi
     else

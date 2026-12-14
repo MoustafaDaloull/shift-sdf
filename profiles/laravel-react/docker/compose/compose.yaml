@@ -423,6 +423,17 @@ services:
     # appended as a flag. The password is NOT written into the .conf file
     # because that file is committed to version control and a secret must never
     # be.
+    #
+    # TRADE-OFF, stated rather than hidden (Shift SDF 0.2.5): the value is
+    # interpolated by Compose, so it is readable in `docker inspect` (Args) and
+    # in `docker compose config` output — exactly as REDIS_PASSWORD already is
+    # in the container environment below, which the healthcheck needs. Moving
+    # it to a generated include file would hide it from Args but not from Env,
+    # so it would buy nothing here. redis-server rewrites its process title at
+    # startup, so `ps` inside the container does not show it. Anyone who can
+    # run `docker inspect` on this host already controls the daemon. This
+    # service exists only in development and test; production uses managed
+    # Redis (compose.prod.yaml), where the password lives in the secret manager.
     command: >
       redis-server /usr/local/etc/redis/redis.conf
       --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}

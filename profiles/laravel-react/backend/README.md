@@ -2,7 +2,7 @@
 document_type: Stack Profile
 framework: Shift SDF
 file: profiles/laravel-react/backend/README.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/backend/ (app/Shared · bootstrap · deptrac.yaml · phpstan.neon · phpunit.xml · composer.json)
 language: ar
@@ -22,7 +22,7 @@ generalization: reviewed
 | `app/Shared/Http/ApiSurface.php` | «هل هذا طلب API؟» — تعريف واحد لثلاثة مواضع |
 | `app/Shared/Http/IdentityInput.php` | قاعدة `SEC-015` لرفض `<`/`>` في حقول الهوية |
 | `app/Shared/Http/Middleware/AssignTraceId.php` | `X-Trace-Id` على كل استجابة API (`API-021`) — وسيط **عام** لا وسيط مجموعة |
-| `app/Shared/OpenApi/DomainExceptionToResponseExtension.php` | يعلّم Scramble شكل أخطاء المجال كي ينشر العقد المولَّد حالات `403`/`422`/`502` لا `200/401/422` فقط |
+| `app/Shared/OpenApi/DomainExceptionToResponseExtension.php` | يعلّم Scramble شكل أخطاء المجال كي ينشر العقد المولَّد حالات `403`/`409`/`422`/`502` (من `ErrorCategory`) لا `200/401/422` فقط |
 | `app/Shared/Support/TraceContext.php` | معرّف التتبع — يُربط `scoped` لا `singleton` |
 | `app/Shared/Support/ArabicText.php` | طيّ النص العربي للبحث (الهمزات · التاء المربوطة · الحركات) — أداة عامة لأي منصة عربية |
 | `app/Shared/Contracts/README.md` | قاعدة العقود العابرة — الطريق الوحيد بين الموديولات |

@@ -14,6 +14,8 @@ declare(strict_types=1);
  *
  * **النطاق غير الموجود يُعلَن `N/A` ولا يُحسب نجاحًا.** بوابة تمرّ لأن ما تفحصه
  * غير موجود تُعطي شعورًا كاذبًا بالتغطية، وهو ما يمنعه `AS-002`.
+ * والاستثناء النطاقُ **العام**: خلوُّه (تقرير بلا ملفات أو بلا عبارات قابلة للقياس)
+ * يعني أن التقرير نفسه فارغ — مرحلة اختبارات لم تقس شيئًا — فهو أحمر لا N/A.
  *
  * العتبات تُقرأ من البيئة — تُمرّرها `quality.sh` من `scripts/config/shift.env`
  * لأن `scripts/` غير مربوط داخل الحاوية. الافتراضيات هنا هي افتراضيات الإطار:
@@ -81,6 +83,9 @@ $scopes = [
     'عام' => [
         'threshold' => $threshold('COVERAGE_GENERAL_MIN', 70.0),
         'match' => static fn (string $f): bool => true,
+        // Every measured file belongs here, so an empty general scope means an
+        // empty report (no files, or zero statements) - red, never N/A.
+        'required' => true,
     ],
 ];
 
@@ -122,6 +127,16 @@ printf("%s\n", str_repeat('─', 60));
 foreach ($scopes as $name => $scope) {
     $t = $totals[$name];
     $thr = $scope['threshold'];
+
+    if ($t['files'] === 0 && ($scope['required'] ?? false)) {
+        $failed++;
+        printf(
+            "  \033[31m✗\033[0m  %-38s تقرير التغطية فارغ: لا ملف بعبارات قابلة للقياس — لا يُقرأ نجاحًا\n",
+            $name
+        );
+
+        continue;
+    }
 
     if ($t['files'] === 0) {
         printf("  \033[33m—\033[0m  %-38s N/A (لا ملف في النطاق · العتبة %.0f%%)\n", $name, $thr);

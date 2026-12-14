@@ -3,7 +3,7 @@ document_type: Engineering Standard
 framework: Shift SDF
 file: standards/engineering-principles.md
 title: Engineering Principles — المبادئ الهندسية العامة
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/03-development/engineering-principles.md
 language: ar
@@ -811,11 +811,11 @@ Audit Log مملوك حصريًا لموديول سجل التدقيق. جميع
 
 ### EP-OBS-004 — Correlation ID
 
-**التصنيف:** `RECOMMENDED`
+**التصنيف:** `MANDATORY`
 
 يُخصَّص معرّف ارتباط فريد (Correlation ID) لكل طلب يدخل النظام، ويُمرَّر عبر جميع الخدمات والعمليات المرتبطة لتسهيل التتبع.
 
-> **ملاحظة:** هذا المبدأ يُوصي بذلك دون إلزام — التفاصيل التنفيذية تُحدد لاحقًا.
+> **الاسم الموحَّد:** `trace_id` (ترويسة HTTP `X-Trace-Id`، `API-021`) — وهو ما يحمله مغلّف الخطأ (`ECS-004`). حقل `correlation_id` في سجل التدقيق وفي مغلّف الأحداث (`EVT-005`) يحمل القيمة نفسها. و`X-Request-Id` الآتي من طبقة الحافة يُسجَّل بجانبه للربط بسجلاتها، لا بديلًا عنه.
 
 **DEFERRED TO LATER STANDARD** — `observability-standard.md` يُحدد تفاصيل التنفيذ.
 
@@ -1040,7 +1040,7 @@ Audit Log مملوك حصريًا لموديول سجل التدقيق. جميع
 قواعد الترجمة المعتمدة واردة في `business-rules-global.md` (`BR-LANG-*`). تشمل:
 
 - التخزين في الحقل بلغة واحدة فقط (لغة الإدخال).
-- Cache للترجمات.
+- Cache للترجمات الآلية — إن قرّرها المشروع للعرض فقط، والأصل يبقى كانونيًّا (`EP-L10N-002`، `API-034`).
 - عدم ترجمة أسماء المستخدمين أو المحتوى الشخصي.
 
 ---
@@ -1302,3 +1302,4 @@ ENT-[MODULE-CODE]-### ↔ BR-[MODULE-CODE]-### + FR-[MODULE-CODE]-### (N:M)
 | الإصدار | التاريخ | التغيير | الحالة |
 |---|---|---|---|
 | 0.1.0 | — | extracted from the reference project | DRAFT |
+| 0.1.1 | 2026-12-14 | Shift SDF 0.2.5 — `EP-OBS-004` إلزامي والاسم الموحَّد `trace_id`؛ الترجمة الآلية في `EP-L10N-006` قرار مشروع للعرض فقط | DRAFT |

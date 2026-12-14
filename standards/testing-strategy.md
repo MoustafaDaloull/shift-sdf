@@ -3,7 +3,7 @@ document_type: Engineering Standard
 framework: Shift SDF
 file: standards/testing-strategy.md
 title: استراتيجية الاختبار
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/03-development/testing-strategy.md
 language: ar
@@ -217,9 +217,9 @@ UAT هو بوابة القبول النهائية قبل الإطلاق (`EP-TES
 |---|---|
 | الوصول بدون مصادقة → `401` | `AUTH-016` |
 | الوصول بدون صلاحية → `403` | `AUTHZ-011` |
-| محاولة الوصول لبيانات مستخدم آخر → `403` | `AUTHZ-012` |
+| محاولة الوصول لسجل خارج نطاق بيانات المستدعي → `404` بالكود `ERR-SYS-VAL-005` وجسمٍ مطابق للسجل غير الموجود | `AUTHZ-012` · `ECS-007` |
 | تجاوز حدود OTP → `429` | `AUTH-004` |
-| إدخال بيانات غير صالحة → `422` | `ECS-005` |
+| إدخال بيانات غير صالحة → `422` | `ECS-008` |
 | SQL Injection / XSS → مرفوض | `SEC-014..015` |
 
 ### TST-012 — Penetration Testing
@@ -264,3 +264,4 @@ UAT هو بوابة القبول النهائية قبل الإطلاق (`EP-TES
 | الإصدار | التاريخ | التغيير | الحالة |
 |---|---|---|---|
 | 0.1.0 | — | extracted from the reference project | DRAFT |
+| 0.1.1 | 2026-12-14 | Shift SDF 0.2.5 — `TST-011`: السجل خارج النطاق `404`/`ERR-SYS-VAL-005`؛ مرجع `422` → `ECS-008` | DRAFT |

@@ -2,7 +2,7 @@
 document_type: Stack Profile
 framework: Shift SDF
 file: profiles/laravel-react/README.md
-version: 0.2.0
+version: 0.2.1
 status: DRAFT
 origin: sanam-al-ezz/ (docker · .github · Makefile · backend/app/Shared · backend config · frontend toolchain)
 language: ar
@@ -138,7 +138,7 @@ frontend/tests/
 | `bash scripts/quality.sh` (+ `--with-tests` · `--list-shards` · `--shard=<name>` · الأوامر المفردة `fmt` `stan` `arch` `routes` `fe-static` `secrets` `openapi` `tests`) | `scripts/` في الإطار — **مصدر الحقيقة الوحيد لتسلسل الفحوص**؛ `Makefile` و`ci.yml` يفوّضان إليه ولا يعرّفان تسلسلًا ثانيًا |
 | `scripts/protected-paths-check.sh` | وثائق التحليل لا تتغيّر بلا Change Request — تعمل في مهمة `plan` |
 | `scripts/route-check.sh` · `scripts/arch-check.sh` · `scripts/secret-scan.sh` · `scripts/sync-check.sh` | بوابات المسارات · الحدود · الأسرار · المزامنة — يستدعيها `quality.sh` |
-| `scripts/hooks/pre-commit` · `post-commit` | يثبّتهما `make hooks` |
+| `scripts/hooks/pre-commit` · `post-commit` · `pre-push` | يثبّتها الثلاثةَ `make hooks` في مجلد الخطافات الذي يُعيده `git rev-parse --git-path hooks` (يصحّ في شجرة عمل وعند ضبط `core.hooksPath`) |
 | المعايير (`RS-*` · `CS-*` · `AS-*` · `ECS-*` · `API-*` · `SEC-*` · `DD-*`) | `standards/` — المعرّفات المذكورة في تعليقات الكود هنا تُحيل إليها |
 
 ---
@@ -197,5 +197,6 @@ bash scripts/quality.sh            # يجب أن تخضرّ على هيكل فا
 
 | الإصدار | التاريخ | التغيير |
 |---|---|---|
+| 0.2.1 | 2026-12-14 | Shift SDF 0.2.5 — مراجعة السلامة: nginx غير مميَّز على 8080 (صورة الإنتاج كانت لا تقلع مع `cap_drop: ALL`) · شبكة `egress` لخدمات PHP في الإنتاج · ملف بيئة إنتاج صريح + `make prod-preflight` · `.dockerignore` بأنماط `**/` · منافذ التطوير على 127.0.0.1 · رؤوس الأمان وCSP في مواقع الأصول · تثبيت إجراءات CI ببصمة الالتزام و`permissions: contents: read` · `make hooks` يثبّت الخطافات الثلاثة |
 | 0.2.0 | 2026-10-12 | من تجربة المشروع المرجعي بعد الاستخلاص الأول: مرآة Docker Hub في CI (`AS-062` — تشغيلتان سقطتا قبل أي بوابة برفض السحب المجهول) · اعتمادية بوابة الترجمة و§4A · دليل التشغيل بلا Docker و§4B |
 | 0.1.0 | 2026-10-01 | استخلاص أولي من المشروع المرجعي — DRAFT بانتظار مراجعة مالك الإطار |

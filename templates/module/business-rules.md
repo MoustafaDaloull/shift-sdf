@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/module/business-rules.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/01-modules/auctions/business-rules.md
 language: ar
@@ -22,7 +22,7 @@ module_name_ar: {{MODULE_NAME}}
 phase: {{PHASE}}
 status: {{مسودة | جاهز للمراجعة | معتمد}}
 last_updated: {{DATE}}
-version: "{{X.Y}}"
+document_version: "{{X.Y}}"
 ---
 ```
 
@@ -34,7 +34,7 @@ version: "{{X.Y}}"
 - القاعدة المشتركة (دفع · إشعار · تدقيق · وسائط) تُشير إلى موديول مالكها وتوثَّق هنا **نقاط التكامل فقط**.
 - القاعدة المالية أو القانونية أو قاعدة الصلاحية بلا قرار معتمد = `OPEN` مرفوع، لا قاعدة مكتوبة.
 - التعارض بين قاعدتين يُحسم بأولوية موثَّقة أو يُرفع؛ لا يُترك.
-- الملخص في §14 يُطابَق مع القواعد الفعلية عند كل تعديل.
+- الملخص في §9 يُطابَق مع القواعد الفعلية عند كل تعديل.
 - تُراجَع بـ`business-rules-quality-gate.md` قبل بدء `user-flows.md`.
 
 ---

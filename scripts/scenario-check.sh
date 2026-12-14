@@ -28,6 +28,9 @@
 
 set -uo pipefail
 
+# `declare -A` needs bash >= 4 (macOS ships 3.2): fail loudly, not half-run.
+((BASH_VERSINFO[0] >= 4)) || { printf 'scenario-check.sh: يحتاج bash >= 4 (الموجود %s)\n' "$BASH_VERSION" >&2; exit 2; }
+
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 
 # shellcheck source=config/shift.env
@@ -106,7 +109,14 @@ fi
 declare -A IMPLEMENTED=()    # "CODE|TS-CODE-###" ⟶ الملف:السطر
 code_ids_total=0
 
-if [ -d "$TESTS_DIR" ]; then
+# A missing tests directory found nothing because there was nothing to read:
+# reported N/A, never the green "every id is backed" of an empty scan.
+if [ ! -d "$TESTS_DIR" ]; then
+    printf '  %s—%s  مجلد اختبارات الخلفية غائب: %s — وسوم %s و%s فيه N/A (لم تُفحص)\n' \
+        "$YELLOW" "$OFF" "$TESTS_DIR" "$SCENARIO_TAG" "$COVERS_TAG"
+fi
+
+if [ -d "$TESTS_DIR" ] || [ -d "$FE_TESTS_DIR" ]; then
     while IFS= read -r hit; do
         [ -n "$hit" ] || continue
         loc="${hit%%:@@:*}"
@@ -139,7 +149,7 @@ if [ -d "$TESTS_DIR" ]; then
         # makes someone write a test that exists.
         TAG="${SCENARIO_TAG}[[:space:]]+${TSP}-${CODE_ERE}-[0-9]+([[:space:]]*·[[:space:]]*${TSP}-${CODE_ERE}-[0-9]+)*"
         {
-            grep -rnoE "$TAG" "$TESTS_DIR" --include='*.php' 2>/dev/null
+            [ -d "$TESTS_DIR" ] && grep -rnoE "$TAG" "$TESTS_DIR" --include='*.php' 2>/dev/null
             # Frontend suites — *.ts and *.tsx, same tag grammar.
             [ -d "$FE_TESTS_DIR" ] && grep -rnoE "$TAG" "$FE_TESTS_DIR" --include='*.ts' --include='*.tsx' 2>/dev/null
         } | awk -F: -v tag="$SCENARIO_TAG" -v idre="${TSP}-${CODE_ERE}-[0-9]+" '{
@@ -274,10 +284,20 @@ done < <(
         idx = index($0, tag)
         if (idx == 0) next
         rest = substr($0, idx + length(tag))
+        # Per « · » part, only tokens shaped like an identifier count
+        # (`BR-ORD-001`, `HG-I-02`). The PHPUnit form `@covers \App\Foo::bar`
+        # is skipped, and trailing prose no longer glues onto the id - the old
+        # strip-everything-but-[A-Za-z0-9-] turned both into fake ids.
         n = split(rest, parts, /·/)
         for (i = 1; i <= n; i++) {
-            gsub(/[^A-Za-z0-9-]/, "", parts[i])
-            if (parts[i] ~ /^[A-Z]/) print loc ":@@:" parts[i]
+            m = split(parts[i], toks, /[[:space:]]+/)
+            for (j = 1; j <= m; j++) {
+                t = toks[j]
+                gsub(/^[^A-Za-z0-9\\]+/, "", t)
+                if (substr(t, 1, 1) == "\\") continue
+                gsub(/[^A-Za-z0-9-]+$/, "", t)
+                if (t ~ /^[A-Z]+(-[A-Z0-9]+)+$/) print loc ":@@:" t
+            }
         }
       }'
 )
@@ -290,6 +310,8 @@ fi
 if [ "$covers_bad" -gt 0 ]; then
     printf '  %s✗ %d معرّف `%s` لا تعريف له%s\n' "$RED" "$covers_bad" "$COVERS_TAG" "$OFF"
     failures=$((failures + covers_bad))
+elif [ ! -d "$TESTS_DIR" ]; then
+    printf '  %s—%s  %s — N/A (مجلد اختبارات الخلفية غائب: %s)\n' "$YELLOW" "$OFF" "$COVERS_TAG" "$TESTS_DIR"
 else
     printf '  %s✓%s %d معرّف `%s` — كلها معرَّفة في مصادرها\n' "$GREEN" "$OFF" "$covers_ok" "$COVERS_TAG"
 fi
@@ -297,6 +319,12 @@ fi
 if [ "$failures" -gt 0 ]; then
     printf '  %s✗ %d معرّف لا سند له%s\n' "$RED" "$failures" "$OFF"
     exit 1
+fi
+
+if [ ! -d "$TESTS_DIR" ] && [ ! -d "$FE_TESTS_DIR" ]; then
+    printf '  %s—%s  N/A — لا مجلد اختبارات (%s · %s): لم يُفحص أي معرّف سيناريو\n' \
+        "$YELLOW" "$OFF" "$TESTS_DIR" "$FE_TESTS_DIR"
+    exit 0
 fi
 
 printf '  %s✓%s %d معرّف سيناريو — كلها مسنودة في حزم موديولاتها\n' \

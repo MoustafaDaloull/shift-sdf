@@ -3,7 +3,7 @@ document_type: Engineering Standard
 framework: Shift SDF
 file: standards/event-contract-standard.md
 title: معيار عقود الأحداث
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/03-development/event-contract-standard.md
 language: ar
@@ -48,7 +48,7 @@ generalization: reviewed
 | `engineering-principles.md` | `EP-SYNC-001..003`، `EP-XMOD-004` |
 | `domain-modeling-standard.md` | `DMS-031..033` (أحداث المجال المنطقية) |
 | `data-modeling-standard.md` | `DMOD-013` (Queue-based Serialization)، `DMOD-030` (Deduplication) |
-| `error-contract-standard.md` | `ECS-017` (أخطاء التكامل) |
+| `error-contract-standard.md` | `ECS-019`، `ECS-020` (أخطاء التكامل) |
 | `architecture-template.md` | قسم المعالجة غير المتزامنة |
 
 ---
@@ -87,8 +87,10 @@ INV.Invoice.Paid
 كل حدث في `event-contracts.md` يحمل معرّفًا:
 
 ```text
-EVENT-[MODULE-CODE]-###
+EVENT-<CODE>-###
 ```
+
+> `<CODE>` كود الموديول من `module-registry.md`. البادئة `EVENT-` لا `EVT-` كي لا يتصادم معرّف نوع الحدث مع معرّفات قواعد هذا المعيار (`EVT-001..`)؛ وأنواع الإشعارات بالمثل `NOTIF-<CODE>-###` (`NTF-011`). السجل المرجعي للعائلات: `identifier-scheme-template.md`.
 
 ---
 
@@ -130,6 +132,8 @@ EVENT-[MODULE-CODE]-###
   "producer": "ORD",
   "entity_type": "Order",
   "entity_id": "order_id_123",
+  "actor_id": "user_id_456",
+  "actor_type": "customer",
   "correlation_id": "req_trace_id",
   "payload": {
     ...
@@ -146,7 +150,9 @@ EVENT-[MODULE-CODE]-###
 | `producer` | string | كود الموديول المنتج | نعم |
 | `entity_type` | string | نوع الكيان | نعم |
 | `entity_id` | string | معرّف الكيان | نعم |
-| `correlation_id` | string | معرّف التتبع (`API-021`) | نعم |
+| `actor_id` | string \| null | معرّف الفاعل الذي سبّب الحدث (`DMS-033`)؛ `null` للعمليات التي يطلقها النظام (مهمة مجدولة · حدث تابع) | نعم (يقبل `null`) |
+| `actor_type` | string \| null | نوع الفاعل أو دوره (`customer` · `admin` · `system` …)؛ `system` أو `null` حين لا فاعل بشري | نعم (يقبل `null`) |
+| `correlation_id` | string | يساوي `trace_id` الطلب الذي ولّد الحدث (`API-021`، `EP-OBS-004`) — الاسم مختلف والقيمة واحدة؛ وحدث يطلقه النظام بلا طلب يولّد `trace_id` جديدًا للعملية | نعم |
 | `payload` | object | البيانات الخاصة بالحدث | نعم |
 
 ### EVT-006 — محتوى الحمولة
@@ -197,6 +203,9 @@ EVENT-[MODULE-CODE]-###
 **التصنيف:** `MANDATORY`
 
 ضمان التسليم الافتراضي: **at-least-once**. قد يصل الحدث أكثر من مرة.
+
+- هذا الضمان **يتطلب Transactional Outbox**: يُكتب الحدث في جدول `outbox` داخل معاملة التغيير نفسها، وناقلٌ مستقل ينشره بعد الالتزام ويعيد المحاولة حتى ينجح. النشرُ المباشر بعد الالتزام (`CS-020`) وحده يفقد الحدث إن سقطت العملية بين الالتزام والنشر.
+- حدثٌ يُنشر بلا Outbox ضمانُه **at-most-once**، ويُكتب ذلك صراحةً في خانة «ضمان التسليم» بعقده (`EVT-015`)؛ ولا يُبنى عليه أثرٌ مالي أو تغيير حالة في موديول آخر.
 
 ### EVT-010 — Idempotent Consumer
 
@@ -262,18 +271,18 @@ EVENT-[MODULE-CODE]-###
 
 **التصنيف:** `MANDATORY`
 
-كل حدث في `event-contracts.md` يُوثق:
+كل حدث في `event-contracts.md` يُوثق (القالب: `templates/module/event-contracts.md`):
 
 | الخاصية | الوصف |
 |---|---|
-| المعرّف | `EVENT-[MODULE-CODE]-###` |
+| المعرّف | `EVENT-<CODE>-###` (`EVT-002`) |
 | الاسم | `[ModuleCode].[Entity].[Verb]` |
 | الوصف | ما يعنيه الحدث |
 | المنتج | الموديول المالك |
 | المحفز | ما يُسبب نشر الحدث |
 | بنية الحمولة | الحقول وأنواعها |
 | المستهلكون | الموديولات المستهلكة وماذا تفعل |
-| ضمان التسليم | at-least-once (افتراضي) |
+| ضمان التسليم | at-least-once (افتراضي، عبر Outbox) أو at-most-once معلَن (`EVT-009`) |
 | ملاحظات | قيود أو قواعد أعمال |
 
 ### EVT-016 — إصدارات الحمولة
@@ -318,12 +327,13 @@ EVENT-[MODULE-CODE]-###
 
 ---
 
-## ملاحظةُ تطبيقٍ على `EVT-002` — فضاءا المعرّفات `EVT-*`
+## ملاحظةُ تطبيقٍ على `EVT-002` — فضاءات المعرّفات
 
-> `EVENT-[MODULE-CODE]-###` يبقى صيغةَ ملفات `event-contracts.md` كما ينصّ `EVT-002`. **والمعرّفاتُ `EVT-[CODE]-###` قد تعيش في المستودع في فضاءين يُقرأ كلٌّ في وثيقته:** أحداثُ المجال في أقسام الأحداث بنماذج البيانات والعقود (`data-model.md` لكل موديول)، وأنواعُ الإشعارات في كتالوج موديول الإشعارات (`requirements.md` الخاص به) — و«فريدٌ عالميًّا» في قاعدة عمل الإشعارات يخصّ الكتالوجَ الثاني. **قاعدةُ حجز:** كلُّ معرّف `EVT-*` جديدٍ يُسكّ حرًّا في الفضاءين معًا. **تصادمٌ قائمٌ يُعلَن ولا يُعاد ترقيمُه:** تُسجَّل المعرّفات المتصادمة في سجل القرارات، والنداءاتُ في الجهتين بالاسم لا بالرقم. **لا إعادةَ تسميةٍ لأيّ إحالة.**
+> أنواع الأحداث `EVENT-<CODE>-###`، وأنواع الإشعارات `NOTIF-<CODE>-###`، ومعرّفات القواعد `EVT-###` و`NTF-###` — أربع عائلات لا تتقاطع، وسجلّها `identifier-scheme-template.md`. مشروعٌ ورث معرّفاتٍ قديمة بصيغة `EVT-<CODE>-###` يُعلن التصادم في سجل القرارات وينادي القديم بالاسم لا بالرقم، ولا يسكّ جديدًا بها (مثال من المشروع المرجعي: معرّفات `EVT-*` عاشت في فضاءين، أحداث المجال وكتالوج الإشعارات).
 
 ## 11. سجل الإصدارات
 
 | الإصدار | التاريخ | التغيير | الحالة |
 |---|---|---|---|
 | 0.1.0 | — | extracted from the reference project | DRAFT |
+| 0.1.1 | 2026-12-14 | Shift SDF 0.2.5 — `EVENT-<CODE>-###` موحّد؛ `actor_id`/`actor_type` في المغلّف؛ `correlation_id` = `trace_id`؛ at-least-once يتطلب Outbox؛ تعميم ملاحظة التصادم؛ تصحيح مرجع `ECS-*` | DRAFT |

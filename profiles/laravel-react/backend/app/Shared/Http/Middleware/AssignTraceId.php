@@ -26,7 +26,9 @@ use Symfony\Component\HttpFoundation\Response;
  * والوسيط العام يعمل قبل التوجيه، فيغطي فشل التوجيه وفشل ربط النموذج وفشل
  * الوسائط الأخرى. والشرط في `ApiSurface` كي لا تُحقن الترويسة في صفحات الويب.
  *
- * التسجيل في `bootstrap/app.php`: `$middleware->append(AssignTraceId::class);`
+ * التسجيل في `bootstrap/app.php`: `$middleware->prepend(AssignTraceId::class);`
+ * — في **أول** السلسلة، كي يلفّ الوسائط العامة الافتراضية أيضًا (الصيانة ·
+ * حجم الجسم …) فلا يخرج رفضُها بلا ترويسة.
  */
 final class AssignTraceId
 {

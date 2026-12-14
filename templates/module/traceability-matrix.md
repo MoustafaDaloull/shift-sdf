@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/module/traceability-matrix.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/01-modules/auctions/traceability-matrix.md
 language: ar
@@ -41,8 +41,8 @@ derived_from:
 
 ## قواعد هذه الوثيقة
 
-- **لا تسكّ معرّفًا** — تربط ما سُكّ في الوثائق السابقة، وتُكتب آخر الحزمة الهندسية.
-- ثمانية أبعاد تتبع إلزامية: `FR → All` · `BR → TS` · `Flow → All` · `Screen → All` · `API → All` · `Table → All` · `State Machine → BR/TS` · إحصائيات التغطية الإجمالية. والنسبة في كل بُعد تُحسب لا تُقدَّر.
+- **لا تسكّ معرّفًا مصدريًا** — تربط ما سُكّ في الوثائق السابقة، وتُكتب آخر الحزمة الهندسية. معرّفها الوحيد معرّف الصفّ `TM-{{MODULE_CODE}}-NNN` في الخلية الأولى من كل صفّ تتبع (متسلسل عبر الوثيقة · ثابت).
+- أبعاد التتبع الإلزامية: `FR → All` · `BR → TS` · `Flow → All` · `Screen → All` · `AC-SCR → TS` · `API → All` · `Table → All` · `State Machine → BR/TS` · `Audit → BR/TS` · إحصائيات التغطية الإجمالية. والنسبة في كل بُعد تُحسب من صفوف قسمه لا تُقدَّر — **بُعدٌ بلا صفوف لا يُكتب 100%**.
 - عنصر بلا صفّ = فجوة تُسجَّل في §9 (ملاحظات) بتصنيفها، لا تُخفى بنسبة 100% مجمَّلة.
 - **طبقة التنفيذ** (§10 فما بعد): لكل شريحة تنفيذ قسم «التنفيذ ⟵ المعرّف الهندسي» يربط كل مكوّن كود (`CMP-{{MODULE_CODE}}-NNN`) بالمعرّف الهندسي الحاكم ومرجعه، مع قسمَين ثابتين: **«ما لم يُبنَ عمدًا وسندُه»** (البند · السبب · المعيار المتأثر) و**التعارضات المُستجدّة** التي تُرفع ولا تُحسم. هذا القسم هو دليل بند التتبع في تعريف إنجاز الشريحة.
 - التعارض بين الكود والوثيقة يُسجَّل هنا بمعرّفه (`CFL-NN`) ويُرفع؛ لا تُعدَّل الوثيقة ولا يُكتب كود يخالفها صمتًا.
@@ -59,33 +59,43 @@ derived_from:
 
 ## 1. تتبع المتطلبات (FR → All) — {{N/N}}
 
-| FR | الوصف | BR | Flow | Screen | API | US | TS | الحالة |
-|---|---|---|---|---|---|---|---|---|
-| FR-{{MODULE_CODE}}-001..NNN | {{المجموعة}} | BR-{{MODULE_CODE}}-NNN | FLOW-{{MODULE_CODE}}-NNN | SCR-{{MODULE_CODE}}-NNN | API-{{MODULE_CODE}}-NNN | US-{{MODULE_CODE}}-NNN | TS-{{MODULE_CODE}}-NNN | {{✅ | فجوة}} |
+| TM | FR | الوصف | BR | Flow | Screen | API | US | TS | الحالة |
+|---|---|---|---|---|---|---|---|---|---|
+| TM-{{MODULE_CODE}}-001 | FR-{{MODULE_CODE}}-001..NNN | {{المجموعة}} | BR-{{MODULE_CODE}}-NNN | FLOW-{{MODULE_CODE}}-NNN | SCR-{{MODULE_CODE}}-NNN | API-{{MODULE_CODE}}-NNN | US-{{MODULE_CODE}}-NNN | TS-{{MODULE_CODE}}-NNN | {{✅ | فجوة}} |
 
 ---
 
 ## 2. تتبع قواعد العمل (BR → TS) — {{N/N}}
 
-| المحور | BR | TS |
-|---|---|---|
-| {{المحور}} | BR-{{MODULE_CODE}}-001..NNN | TS-{{MODULE_CODE}}-NNN..NNN |
+| TM | المحور | BR | TS |
+|---|---|---|---|
+| TM-{{MODULE_CODE}}-NNN | {{المحور}} | BR-{{MODULE_CODE}}-001..NNN | TS-{{MODULE_CODE}}-NNN..NNN |
 
 ---
 
 ## 3. تتبع التدفقات (Flow → All) — {{N/N}}
 
-| Flow | الوصف | FR | Screen | API | TS | الحالة |
-|---|---|---|---|---|---|---|
-| FLOW-{{MODULE_CODE}}-001 | {{…}} | FR-{{MODULE_CODE}}-NNN | SCR-{{MODULE_CODE}}-NNN | API-{{MODULE_CODE}}-NNN | TS-{{MODULE_CODE}}-NNN | ✅ |
+| TM | Flow | الوصف | FR | Screen | API | TS | الحالة |
+|---|---|---|---|---|---|---|---|
+| TM-{{MODULE_CODE}}-NNN | FLOW-{{MODULE_CODE}}-001 | {{…}} | FR-{{MODULE_CODE}}-NNN | SCR-{{MODULE_CODE}}-NNN | API-{{MODULE_CODE}}-NNN | TS-{{MODULE_CODE}}-NNN | ✅ |
 
 ---
 
 ## 4. تتبع الشاشات (Screen → All) — {{N/N}}
 
-| Screen | الوصف | FR | Flow | API | TS |
-|---|---|---|---|---|---|
-| SCR-{{MODULE_CODE}}-001 | {{…}} | FR-{{MODULE_CODE}}-NNN | FLOW-{{MODULE_CODE}}-NNN | API-{{MODULE_CODE}}-NNN | TS-{{MODULE_CODE}}-NNN |
+| TM | Screen | الوصف | FR | Flow | API | TS |
+|---|---|---|---|---|---|---|
+| TM-{{MODULE_CODE}}-NNN | SCR-{{MODULE_CODE}}-001 | {{…}} | FR-{{MODULE_CODE}}-NNN | FLOW-{{MODULE_CODE}}-NNN | API-{{MODULE_CODE}}-NNN | TS-{{MODULE_CODE}}-NNN |
+
+---
+
+## 4B. تتبع معايير قبول الشاشات (AC-SCR → TS) — {{N/N}}
+
+> المصدر: جداول §10 في ملفات `screens/` وعمود «المرجع» في `test-scenarios.md`. معيار بلا سيناريو فجوة تُسجَّل في §9.
+
+| TM | AC-SCR | الشاشة | TS | الحالة |
+|---|---|---|---|---|
+| TM-{{MODULE_CODE}}-NNN | AC-SCR-{{MODULE_CODE}}-NNN-001 | SCR-{{MODULE_CODE}}-NNN | TS-{{MODULE_CODE}}-NNN | {{✅ | فجوة}} |
 
 ---
 
@@ -99,17 +109,27 @@ derived_from:
 
 ## 6. تتبع الجداول (Table → All) — {{N/N}}
 
-| الجدول | الأعمدة | FR | BR | TS |
-|---|---|---|---|---|
-| `{{module_code}}_{{entities}}` | {{N}} | FR-{{MODULE_CODE}}-NNN | BR-{{MODULE_CODE}}-NNN | TS-{{MODULE_CODE}}-NNN |
+| TM | الجدول | الأعمدة | FR | BR | TS |
+|---|---|---|---|---|---|
+| TM-{{MODULE_CODE}}-NNN | `{{module_code}}_{{entities}}` | {{N}} | FR-{{MODULE_CODE}}-NNN | BR-{{MODULE_CODE}}-NNN | TS-{{MODULE_CODE}}-NNN |
 
 ---
 
 ## 7. تتبع آلة الحالات
 
-| الآلة | القيم | BR | TS |
-|---|---|---|---|
-| `{{module_code}}_{{entities}}.status` ({{N}} حالات / {{N}} انتقالًا) | {{STATE_A, STATE_B, …}} | BR-{{MODULE_CODE}}-NNN | TS-{{MODULE_CODE}}-NNN..NNN |
+| TM | الآلة | القيم | BR | TS |
+|---|---|---|---|---|
+| TM-{{MODULE_CODE}}-NNN | `{{module_code}}_{{entities}}.status` ({{N}} حالات / {{N}} انتقالًا) | {{STATE_A, STATE_B, …}} | BR-{{MODULE_CODE}}-NNN | TS-{{MODULE_CODE}}-NNN..NNN |
+
+---
+
+## 7B. تتبع التدقيق (Audit → BR/TS) — {{N/N}}
+
+> المصدر: قسم Audit Log في `business-rules.md` وسيناريوهات النوع `تدقيق` في `test-scenarios.md`. حدث تدقيق بلا سيناريو فجوة تُسجَّل في §9.
+
+| TM | حدث التدقيق | الإجراء المُسجَّل | BR | TS | الحالة |
+|---|---|---|---|---|---|
+| TM-{{MODULE_CODE}}-NNN | `{{entity.action}}` | {{الإجراء الحساس}} | BR-{{MODULE_CODE}}-NNN | TS-{{MODULE_CODE}}-NNN | {{✅ | فجوة}} |
 
 ---
 
@@ -121,6 +141,7 @@ derived_from:
 | BR | {{N}} | {{N}} | {{100%}} |
 | Flow | {{N}} | {{N}} | {{100%}} |
 | Screen | {{N}} | {{N}} | {{100%}} |
+| AC-SCR | {{N}} | {{N}} | {{100%}} |
 | API REST | {{N}} | {{N}} | {{100%}} |
 | API M2M | {{N}} | {{N}} | {{100%}} |
 | US | {{N}} | {{N}} | {{100%}} |

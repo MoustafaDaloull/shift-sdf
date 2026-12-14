@@ -3,7 +3,7 @@ document_type: Engineering Standard
 framework: Shift SDF
 file: standards/authorization-standard.md
 title: معيار التفويض والصلاحيات
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/03-development/authorization-standard.md
 language: ar
@@ -48,7 +48,7 @@ generalization: reviewed
 | `engineering-principles.md` | `EP-AUTHZ-001..005`، `EP-SEC-002` (الرفض الافتراضي) |
 | `authentication-standard.md` | الأدوار تُقرأ من القاعدة عند كل طلب (`AUTH-011`) |
 | `api-design-standard.md` | `API-024` (المصادقة مطلوبة)، `API-011` (401/403) |
-| `error-contract-standard.md` | `ECS-011` (AUTHORIZATION → 401/403) |
+| `error-contract-standard.md` | `ECS-008` (AUTHORIZATION → 401/403)، `ECS-011` (لا يُكشف وجود المورد)، `ECS-007` (`ERR-SYS-VAL-005`) |
 | `domain-modeling-standard.md` | ملكية الكيانات (`DMS-006..008`) |
 
 ---
@@ -162,9 +162,10 @@ PERM-[MODULE-CODE]-[ACTION]-[RESOURCE]
 
 **التصنيف:** `MANDATORY`
 
-- عدم وجود صلاحية → `403 Forbidden` (`API-011`).
-- عدم المصادقة → `401 Unauthorized`.
-- المورد غير موجود مع عدم وجود صلاحية → `403` (لا يُكشف وجود المورد).
+- عدم المصادقة → `401 Unauthorized` (`ERR-SYS-AUZ-001`).
+- السجل غير موجود **أو** خارج نطاق بيانات المستدعي (§5، فشل التحقق على مستوى البيانات `AUTHZ-009`) → `404` بالكود `ERR-SYS-VAL-005` وجسم مطابق حرفيًّا في الحالتين — لا يُكشف وجود السجل (حماية IDOR، `ECS-007`، `ECS-011`).
+- سجل **يراه** المستدعي لكن الإجراء المطلوب عليه غير مسموح لدوره → `403 Forbidden` (`ERR-SYS-AUZ-002`، `API-011`).
+- لا صلاحية للإجراء على نوع المورد أصلًا (Action-level) → `403 Forbidden`.
 
 ---
 
@@ -281,3 +282,4 @@ PERM-[MODULE-CODE]-[ACTION]-[RESOURCE]
 | الإصدار | التاريخ | التغيير | الحالة |
 |---|---|---|---|
 | 0.1.0 | — | extracted from the reference project | DRAFT |
+| 0.1.1 | 2026-12-14 | Shift SDF 0.2.5 — `AUTHZ-011`: السجل غير الموجود أو خارج النطاق → `404` `ERR-SYS-VAL-005` بجسم واحد، والإجراء الممنوع على سجل مرئي → `403`؛ تصحيح المرجع إلى `ECS-008` | DRAFT |

@@ -13,7 +13,7 @@
  * treats every one of them as untrusted, because a type assertion describes
  * what the contract promises, not what arrived over the wire.
  *
- * ECS-011 is the rule that shapes how callers use this: no logic may branch on
+ * ECS-014 is the rule that shapes how callers use this: no logic may branch on
  * the message text. Branch on `code`, or on `type`. The message is for display
  * and is explicitly allowed to be reworded without notice.
  */
@@ -38,7 +38,7 @@ export interface ApiError {
   /** ERR-[MODULE]-[CATEGORY]-### (ECS-006). Stable across languages. */
   code: string
   type: ApiErrorType
-  /** Display text in the user's language. Never branch on it (ECS-011). */
+  /** Display text in the user's language. Never branch on it (ECS-014). */
   message: string
   details?: ApiErrorDetail[]
   /** Ties the response to the server-side log entry. */

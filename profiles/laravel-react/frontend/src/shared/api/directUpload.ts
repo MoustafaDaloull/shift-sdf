@@ -68,10 +68,18 @@ export function sendFileDirect(
       resolve(result)
     }
 
-    xhr.open(method, url)
+    // `open` throws on a malformed URL or a forbidden verb, `setRequestHeader`
+    // on an invalid header name or value - synchronously, inside this
+    // executor. Caught here so the never-throws contract holds for them too.
+    try {
+      xhr.open(method, url)
 
-    for (const [name, value] of Object.entries(headers)) {
-      xhr.setRequestHeader(name, value)
+      for (const [name, value] of Object.entries(headers)) {
+        xhr.setRequestHeader(name, value)
+      }
+    } catch {
+      resolve({ kind: 'failure', status: null })
+      return
     }
 
     xhr.upload.onprogress = (event) => {

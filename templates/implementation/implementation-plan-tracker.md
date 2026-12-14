@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: templates/implementation/implementation-plan-tracker.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/03-development/implementation/implementation-plan-tracker.md
 language: ar
@@ -32,6 +32,8 @@ last_verified_date: {{DATE}}
 
 - **المصدر المركزي الوحيد لحالة التنفيذ.** لا تُكتب حالة تنفيذ في أي ملف آخر؛ ما يظهر في غيره إحالة إلى هنا.
 - **`Last Verified Commit` حقل حاكم:** كل حالة فيه مقيسة على ذلك الالتزام. يُحدَّث مع كل تغيير حالة، والقياسات السابقة تُبقى تحته **سجلًّا تاريخيًّا لا حالةً حاليّة** ولا تُحذف.
+- **صفّ الإصدار يُعلن رفع المؤشِّر بصيغة يقرؤها `TRK-02`** (`scripts/arch-check.sh`): الصفّ `| X.Y | YYYY-MM-DD | … |` يذكر المؤشِّر باسمه (`last_verified_commit` أو `Last Verified Commit` أو «المؤشِّر») ويُعلن البصمة بعد «إلى» أو «⟵»: «رفع المؤشِّر `last_verified_commit` من `<قديم>` إلى `<جديد>`». أحدث صفّ يُعلن بصمة يجب أن يساوي حقل الترويسة والنسخة تحت العنوان معًا؛ وصفٌّ يذكر المؤشِّر بلا بصمة لا يُعلن شيئًا، ومتتبعٌ لا يُعلن أيُّ صفّ فيه بصمةً أحمر لا صامت.
+- **البصمة التي لم تُولد بعد تُكتب `__COMMIT__`** (`STAMP_PLACEHOLDER` في `shift.env`): بصمة الالتزام الذي يحمل المتتبع لا تُعرف قبل إنشائه، فتُكتب العلامة النائبة حرفيًّا في الترويسة والنسخة تحت العنوان وصفّ الإصدار وأعمدة `Commit` في سجل الأدلة، ثم `bash scripts/stamp-commit.sh` يستبدلها ببصمة HEAD ويُلتزم الختم في الالتزام التالي مباشرة. `DoD-SL-08` يُحمّر أيّ علامة نائبة باقية في HEAD — نافذة الختم التزام واحد لا أكثر. وفي تلك النافذة لا يجد `TRK-02` بصمةً سداسية يقرؤها فيحمرّ — فتُشغَّل البوابات على المتتبع بعد الختم لا قبله.
 - **قاعدة التقادم:** صفٌّ `DONE` أو `PASS` والالتزام الحالي غير `Last Verified Commit` ولم يُعَد التحقق ⟵ `STALE — REVERIFY` حتى إعادة القياس.
 - **لا حالة بلا دليل:** كل `DONE` وكل `PASS` يُحيل إلى `EV-NNNN` في سجل الأدلة بأمرٍ يُعيد إنتاج النتيجة. الرقم المنقول من رسالة التزام أو من ملف آخر ليس دليلًا.
 - **البوابة المُوقفة بقرار** تُكتب `SUSPENDED` بمرجع قرارها، لا `PASS` ولا `N/A` ولا تُسقط صامتًا. و**البوابة المحجوبة بسبب خارجي** تُكتب `BLOCKED` لا «أخضر».
@@ -115,7 +117,7 @@ DONE · BLOCKED · DEFERRED
 
 | Component ID | Slice ID | Type | Reference IDs | Description | Status | Test Evidence | Review Evidence |
 |---|---|---|---|---|---|---|---|
-| `CMP-{{CODE}}-001` | `SL-{{CODE}}-01` | `{{MIGRATION}}` + `{{MODEL}}` | `ENT-{{CODE}}-001` | `{{code}}_{{table}}` · {{موجز}} | `{{DONE}}` | `{{TST-CODE-01}}` / `EV-NNNN` | التزام `{{COMMIT}}` |
+| `CMP-{{CODE}}-001` | `SL-{{CODE}}-01` | `{{MIGRATION}}` + `{{MODEL}}` | `ENT-{{CODE}}-001` | `{{code}}_{{table}}` · {{موجز}} | `{{DONE}}` | `TST-{{CODE}}-01` / `EV-NNNN` | التزام `{{COMMIT}}` |
 
 ---
 
@@ -167,4 +169,4 @@ DONE · BLOCKED · DEFERRED
 
 | الإصدار | التاريخ | التغيير | الحالة |
 |---|---|---|---|
-| 1.0 | {{DATE}} | الإصدار الأول — قياس الأساس على `{{COMMIT}}` | Draft — بانتظار اعتماد مالك المنتج |
+| 1.0 | {{DATE}} | الإصدار الأول — قياس الأساس؛ رفع المؤشِّر `last_verified_commit` إلى `{{COMMIT}}` | Draft — بانتظار اعتماد مالك المنتج |

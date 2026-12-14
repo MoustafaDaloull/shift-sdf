@@ -20,7 +20,11 @@ export default defineConfig({
     // Playwright owns tests/e2e, tests/visual, tests/a11y and
     // tests/integration; running them here would start a browser inside jsdom
     // and fail for reasons unrelated to the code.
-    include: ['tests/unit/**/*.test.{ts,tsx}'],
+    //
+    // Two homes for component tests (RS-040): beside the module they cover
+    // (`src/modules/{module}/**/*.test.tsx`) and the shared `tests/unit`. A
+    // test in a home this list omits is written, committed, and never run.
+    include: ['tests/unit/**/*.test.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
     /*
      * The per-test timeout is a HANG DETECTOR, not a performance budget.
      *

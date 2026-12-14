@@ -1,9 +1,10 @@
 /*
  * Session expiry - handled once, for every request.
  * ---------------------------------------------------------------------------
- * The server ends sessions on its own: a password reset ends them all, a
- * password change ends every other one, an approved account deletion ends
- * them too. The next request then answers 401 ERR-SYS-AUZ-001. But the
+ * The server ends sessions on its own: a password reset or change revokes
+ * ALL of the user's tokens (AUTH-014 - after a change, the session that made
+ * it is issued a NEW token, so its old one is dead too), and an approved
+ * account deletion ends them as well. The next request then answers 401 ERR-SYS-AUZ-001. But the
  * screens read that 401 one by one - a hundred of them, each with its own
  * fetch - and most render it as a generic error, so the ended session stays
  * on screen as if it were alive.
@@ -20,6 +21,13 @@
  *
  * Install once, before the first render: `installSessionExpiryHandler()` in
  * main.tsx.
+ *
+ * TOKEN IN WEB STORAGE: a bearer token in localStorage/sessionStorage can be
+ * read by any script that runs on the page, so one XSS flaw is a stolen
+ * session. That choice is a recorded project decision (AUTH-019), and its
+ * mitigation is an ENFORCED Content-Security-Policy (not Report-Only) before
+ * launch (SEC-014) - an HttpOnly cookie session is the alternative. This file
+ * changes nothing about where the token lives.
  *
  * The storage keys are the two session stores' own; they are repeated here
  * rather than imported so this shared file does not depend on a module.

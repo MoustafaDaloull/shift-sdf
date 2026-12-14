@@ -2,7 +2,7 @@
 document_type: Framework Template
 framework: Shift SDF
 file: governance/decisions/project-decisions-index.md
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/00-product/project-decisions-index.md
 language: ar
@@ -183,7 +183,7 @@ grep -n "DEC-<AREA>-<NNN>" docs/00-product/project-decisions.md
 1. **هذا الملف مشتق** — يُحدَّث عند تحديث `project-decisions.md` فقط.
 2. **لا يُعدَّل يدويًا** دون تحديث `source_version` في الترويسة.
 3. **لا يُستخدم كبديل** عن الملف المرجعي — أرقام الأسطر تتغير مع كل تعديل للمرجع.
-4. **عند تعارض**: احذف الفهرس وأعد بناءه من الملف المرجعي.
+4. **عند تعارض**: أعد توليد الفهرس **في موضعه** من الملف المرجعي (يُستبدل محتواه ويبقى الملف بتاريخه في Git) — لا يُحذف الملف.
 5. **عند تحديث `project-decisions.md`**: تحقق من أرقام الأسطر وأعد بناء الفهرس إذا تغيرت الأقسام.
 6. **تحديث عاجل لحالة قرار** قبل إعادة البناء الكاملة يُكتب صندوق تنبيه مؤرَّخًا أعلى الملف يسمّي القرار والقسم النافذ في السجل، ولا يُعدَّل الجدول بمعزل عن المصدر.
 

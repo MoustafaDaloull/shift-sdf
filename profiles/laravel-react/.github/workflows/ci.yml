@@ -92,6 +92,14 @@ concurrency:
     }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# أدنى صلاحيةٍ لـ`GITHUB_TOKEN` (Shift SDF 0.2.5): بغير هذا السطر يأخذ الرمزُ
+# الصلاحياتِ الافتراضيةَ للمستودع — وقد تكون كتابةً — في مهامَّ تُشغّل سكربتاتٍ
+# وحاويات. لا خطوةَ هنا تكتب إلى GitHub: ذاكرةُ الطبقات ورفعُ الأدلة يعملان
+# برمز وقت التشغيل (`ACTIONS_RUNTIME_TOKEN`) لا بهذا الرمز. وكل `uses:` مثبَّتٌ
+# ببصمة الالتزام لا بالوسم — الوسمُ يُنقل، والبصمةُ لا (والتعليقُ يذكر الإصدار).
+permissions:
+  contents: read
+
 # -- التسلسل التلقائي للبوابات المفعّلة --------------------------------------
 # مصدر التسلسل يبقى `scripts/quality.sh` وحده — هذا العَلَم يختار **أيّ
 # استدعاء** يُنفَّذ، لا ماذا يحتوي، فلا تسلسل ثانيًا يُعرَّف هنا:
@@ -132,7 +140,7 @@ jobs:
       shards: ${{ steps.list.outputs.shards }}
     steps:
       - name: سحب المستودع
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # protected-paths-check يقارن بقاعدة طلب الدمج فيحتاج التاريخ
           fetch-depth: 0
@@ -149,6 +157,24 @@ jobs:
         env:
           PROTECTED_BASE_REF: ${{ github.event.pull_request.base.sha }}
         run: bash scripts/protected-paths-check.sh "$PROTECTED_BASE_REF"
+
+      - name: فحص الأسرار في التزامات الطلب
+        # Shift SDF 0.2.5: بوابةُ `secrets` في quality.sh تفحص **الحالةَ الراهنة**
+        # (`--all`)، فسرٌّ أُضيف في التزامٍ ثم حُذف في تالٍ يمرّ نظيفًا وهو قائمٌ
+        # في تاريخ الطلب — ويصير تاريخَ `main` بالدمج. `--range` يفحص كلَّ سطرٍ
+        # أضافه كلُّ التزامٍ في المدى. وفي الليلية واليدوية لا مدى لطلب، فيُفحص
+        # المتعقَّبُ كله. `fetch-depth: 0` أعلاه هو ما يجعل القاعدةَ موجودةً محليًّا.
+        # القاعدةُ تُمرَّر بالبصمة عبر `env` لا باسم الفرع داخل `run` — لا حقنَ من
+        # اسم فرع، ولا اعتمادَ على وجود `origin/<base>`.
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCAN_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            bash scripts/secret-scan.sh --range "${SCAN_BASE}..HEAD"
+          else
+            bash scripts/secret-scan.sh --all
+          fi
 
       - name: قائمة المهامّ من quality.sh
         id: list
@@ -188,7 +214,7 @@ jobs:
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - name: سحب المستودع
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # كاشف الأسرار يحتاج التاريخ لفحص ما هو متعقَّب فعلًا
           fetch-depth: 0
@@ -261,7 +287,7 @@ jobs:
       # buildx with a container driver is a precondition for `type=gha`; the
       # runner's default driver cannot export a cache at all.
       - name: تهيئة buildx (شرط ذاكرة الطبقات)
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
         with:
           # AS-062 - BuildKit's container driver pulls the Dockerfiles' base
           # images itself, not through the daemon, so it needs the same mirror.
@@ -283,7 +309,7 @@ jobs:
       #
       # Only `ACTIONS_RESULTS_URL` (the v2 service) is exported, with the token.
       - name: تصدير رموز خدمة الذاكرة إلى البيئة
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
         with:
           script: |
             for (const k of ['ACTIONS_RUNTIME_TOKEN', 'ACTIONS_RESULTS_URL']) {
@@ -356,7 +382,7 @@ jobs:
       # the artefacts. `ignore` keeps a run without them green.
       - name: رفع أدلة المطابقة البصرية والسجلات
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: gate-evidence-${{ matrix.shard }}
           path: |

@@ -3,7 +3,7 @@ document_type: Engineering Standard
 framework: Shift SDF
 file: standards/repository-structure.md
 title: معيار بنية المستودع — Repository Structure Standard
-version: 0.1.0
+version: 0.1.1
 status: DRAFT
 origin: sanam-al-ezz/docs/03-development/repository-structure.md
 language: ar
@@ -58,9 +58,9 @@ generalization: reviewed
 
 ### RS-002 — النماذج التصميمية لا تُبنى ولا تُنشر (MANDATORY)
 
-`admin-ui/` و`docs/02-design/client-app/` **نماذج مرجعية ثابتة**. لا تدخل أي خط بناء، ولا تُنشر، ولا يُستورد منها كود إلى `frontend/`.
+مجلدات النماذج الثابتة المسجّلة في `PROJECT-BASELINE.md` §7A (الافتراضي في الإطار: `admin-ui/` و`docs/02-design/client-app/`) **نماذج مرجعية ثابتة**. لا تدخل أي خط بناء، ولا تُنشر، ولا يُستورد منها كود إلى `frontend/`.
 
-**ما يُنقل منها:** القرارات البصرية والسلوكية **قراءةً** عند بناء المكوّن المقابل في React. لا نسخ لصق لـHTML أو jQuery — حزمة الواجهة React لا jQuery.
+**ما يُنقل منها:** القرارات البصرية والسلوكية **قراءةً** عند بناء المكوّن المقابل بإطار الواجهة المعتمد. لا نسخ لصق لـHTML النموذج ولا لسكربته (مثال من المشروع المرجعي: نموذج إدارة بـjQuery) — الإنتاج يُبنى بإطار الواجهة لا بسكربت النموذج.
 
 ### RS-003 — لا أسرار في المستودع (MANDATORY)
 
@@ -111,16 +111,16 @@ backend/
 
 ```text
 app/Modules/Orders/
-├── Domain/                         # قلب الموديول — لا يعرف Laravel
-│   ├── Models/                     # Eloquent models
+├── Domain/                         # قلب الموديول — منطق المجال
+│   ├── Models/                     # Eloquent models (استثناء عملي — انظر أدناه)
 │   ├── Enums/                      # التعدادات (order_status …)
 │   ├── ValueObjects/
-│   └── Events/                     # أحداث النطاق (EVT-ORD-###)
+│   └── Events/                     # أحداث النطاق (EVENT-ORD-###)
 │
 ├── Application/                    # حالات الاستخدام
 │   ├── Services/                   # منطق الأعمال — BR-ORD-###
 │   ├── DTOs/
-│   └── Policies/                   # التفويض — PERM-ORD-###
+│   └── Policies/                   # التفويض — PERM-ORD-<ACTION>-<RESOURCE>
 │
 ├── Infrastructure/                 # التفاصيل القابلة للاستبدال
 │   ├── Repositories/
@@ -133,11 +133,15 @@ app/Modules/Orders/
 │   ├── Resources/                  # تشكيل الاستجابة
 │   └── routes.php                  # ★ مسارات الموديول (RS-016)
 │
-├── Contracts/                      # ★ ما يعرضه للموديولات الأخرى
-│   └── OrdersServiceInterface.php
+├── Contracts/                      # واجهات داخلية للموديول — لا يراها غيره
+│   └── OrderPricingInterface.php
 │
 └── OrdersServiceProvider.php       # تسجيل الموديول
 ```
+
+> **أين يعيش العقد العابر:** ما يعرضه الموديول للموديولات الأخرى واجهتُه في `app/Shared/Contracts/<Module>/` **حصرًا** (`RS-023`)، وتنفيذه داخل الموديول. مجلد `Contracts/` داخل الموديول — إن وُجد — لواجهاته **الداخلية** (فصل طبقاته عن بعضها) ولا يستورده موديول آخر.
+>
+> **`Domain/Models` ونماذج Eloquent — استثناء عملي مُعلَن:** النموذج يمتدّ من `Illuminate\Database\Eloquent\Model`، فطبقة `Domain/` في هذه الحزمة **تعرف Laravel** عبر نماذجها. قُبل ذلك عمدًا لأن فصل كيان مجال نقيّ عن نموذج حفظ مستقل يضاعف الكود بلا عائد في Modular Monolith بهذا الحجم. ما يبقى قائمًا: منطق الأعمال في `Application/Services` لا في النموذج، و`Domain/` لا يعتمد على `Http/`.
 
 ### RS-012 — أسماء مجلدات الموديولات (MANDATORY)
 
@@ -163,12 +167,14 @@ app/Modules/Orders/
 ### RS-013 — بادئة الجداول تطابق كود الموديول (MANDATORY)
 
 جدول `ord_orders` ينتمي حصرًا إلى الموديول الذي **كوده** `ord` — أي
-`app/Modules/Orders/`. البادئة (`DMOD-002`) والكود **وجهان لملكية واحدة**.
+`app/Modules/Orders/`. البادئة (`DMOD-001`) والكود **وجهان لملكية واحدة**.
 
-**الاستثناء الموثَّق الوحيد:** جداول موديول الإعدادات المرجعية بلا بادئة (`regions`,
-`languages`, `system_settings` …) — قرار قائم في `data-model.md` لذلك الموديول.
-تبقى مملوكة لموديول الإعدادات المرجعية رغم غياب البادئة. المعيار أنها **لا تحمل
-بادئة موديول آخر** — لا أنها بلا شرطة سفلية؛ `system_settings` مرجعيّ رغم احتوائه عليها.
+**الاستثناء الوحيد الممكن — بقرار مشروع لا افتراضيًّا:** الأصل `DMOD-001` (كل جدول
+ببادئة موديوله). إن قرّر المشروع جداول مرجعية بلا بادئة لموديول بعينه، سُجّل القرار
+في `data-model.md` لذلك الموديول، وأُدرج كوده في `UNPREFIXED_TABLE_MODULES`
+(`scripts/config/shift.env`)؛ وتبقى مملوكة له رغم غياب البادئة. المعيار حينها أنها
+**لا تحمل بادئة موديول آخر** — لا أنها بلا شرطة سفلية. (مثال من المشروع المرجعي:
+`regions` و`languages` و`system_settings` لموديول الإعدادات المرجعية.)
 
 > ⚠️ **المجلد ليس الكود.** كل فحص آليّ يربط جدولًا
 > بموديوله يجب أن يقرأ الكود من **خريطة صريحة** لا أن يشتقّه من اسم المجلد.
@@ -239,7 +245,7 @@ use App\Modules\Customers\Domain\Models\Customer;
 use App\Shared\Contracts\Customers\CustomerLookupInterface;
 ```
 
-**ما يجوز استيراده من موديول آخر:** ما في `Contracts/` **فقط**. كل ما في `Domain/` و`Application/` و`Infrastructure/` و`Http/` **خاص بالموديول**.
+**ما يجوز استيراده عبر الحدود:** واجهات `app/Shared/Contracts/` **فقط** (`RS-023`) — لا شيء من مجلد موديول آخر، ولا `Contracts/` الداخلي فيه. كل ما في `Domain/` و`Application/` و`Infrastructure/` و`Http/` و`Contracts/` الموديول **خاص به**.
 
 ### RS-021 — لا استعلام عابر للحدود (MANDATORY)
 
@@ -302,6 +308,8 @@ public function markFulfilled(
 ### RS-025 — لا اعتمادية دائرية (MANDATORY)
 
 `EP-XMOD-004`. عند اكتشاف دورة: **تُرفع كقرار معماري ولا تُحلّ بحقنة متبادلة**.
+
+> **حدّ الفرض الآلي:** Deptrac يرصد الدورة في الاعتماديات المباشرة بين الموديولات. الدورة **عبر** `Shared/Contracts` (موديول أ يستهلك عقد ب، وتنفيذ ب يستهلك عقد أ) لا يراها رسم الطبقات بالضرورة، فتُفحص في المراجعة عند إضافة أي استهلاك عقد جديد (`cross-module-contract-registry.md`).
 
 ---
 
@@ -370,7 +378,7 @@ frontend/
 | Unit | `backend/tests/Unit/Modules/{Module}/` | منطق داخلي معزول |
 | Feature | `backend/tests/Feature/Modules/{Module}/` | نقطة API كاملة |
 | Integration | `backend/tests/Integration/` | **عبور الحدود** — عقود M2M |
-| Frontend | `frontend/src/modules/{module}/**/*.test.tsx` | بجوار الكود |
+| Frontend | `frontend/src/modules/{module}/**/*.test.tsx` (بجوار الكود) **أو** `frontend/tests/unit/**` | الموضعان صالحان؛ إعداد `vitest` يشمل الاثنين |
 
 ### RS-041 — معرّف السيناريو في اسم الاختبار (MANDATORY)
 
@@ -394,7 +402,7 @@ public function test_order_requires_verified_customer(): void
 | 5 | تعريف مسار في `routes/api.php` | `Http/routes.php` للموديول | RS-016 |
 | 6 | قاعدة `BR-*` في الواجهة | الخلفية حصرًا | RS-032 |
 | 7 | سر في متغير `VITE_*` | متغير خادم | RS-003 |
-| 8 | نسخ HTML/jQuery من `admin-ui/` | إعادة بناء بـReact | RS-002 |
+| 8 | نسخ HTML/سكربت من مجلدات النماذج الثابتة | إعادة بناء بإطار الواجهة | RS-002 |
 | 9 | مسار API بلا `v1` | `/api/v1/...` | RS-017 |
 | 10 | نوع TS لحقل غير موجود في العقد | تصحيح العقد أولًا | RS-033 |
 
@@ -406,7 +414,7 @@ public function test_order_requires_verified_customer(): void
 
 | القاعدة | الأداة | شرط الخضرة |
 |---|---|---|
-| `RS-020` · `RS-023` · `RS-025` | Deptrac (`backend/deptrac.yaml`) | صفر خرق |
+| `RS-020` · `RS-023` · `RS-025` | Deptrac (`backend/deptrac.yaml`) | صفر خرق — و`RS-025` للحواف المباشرة بين الموديولات فقط؛ الدورة عبر `Shared/Contracts` بالمراجعة |
 | `RS-012` | `arch-check.sh` — `module_code()` | مجلد غير مسجَّل = خرق |
 | `RS-013` | `arch-check.sh` — بادئة ما يُنشئه الموديول | صفر خرق |
 | `RS-014` | `arch-check.sh` | صفر خرق |
@@ -438,7 +446,7 @@ public function test_order_requires_verified_customer(): void
 |---|---|---|
 | `RS-020` لا استيراد عابر | **Deptrac** | يحلّل رسم الاعتماديات بين الأصناف — وهذا ما لا يفعله بحث نصي بدقة |
 | `RS-023` العبور عبر العقود | **Deptrac** | يُعبَّر عنه بطبقات وقواعد سماح تعريفية |
-| `RS-025` لا دورات | **Deptrac** | كشف الدورات يحتاج الرسم كاملًا |
+| `RS-025` لا دورات | **Deptrac** (الحواف المباشرة) + المراجعة | كشف الدورات يحتاج الرسم كاملًا؛ والدورة عبر `Shared/Contracts` خارج ما تراه طبقات Deptrac |
 | `RS-014` migrations في الموديول | `arch-check.sh` | قاعدة **موضع ملف** — محلّل الأصناف لا يراها |
 | `RS-016` لا مسار مركزي | `arch-check.sh` | قاعدة **محتوى ملف** |
 | `RS-021` لا JOIN عابر | `arch-check.sh` | اسم الجدول **سلسلة نصية** لا صنف |
@@ -455,3 +463,4 @@ public function test_order_requires_verified_customer(): void
 | الإصدار | التاريخ | التغيير | الحالة |
 |---|---|---|---|
 | 0.1.0 | — | extracted from the reference project | DRAFT |
+| 0.1.1 | 2026-12-14 | Shift SDF 0.2.5 — العقد العابر في `Shared/Contracts` وحده؛ Eloquent في `Domain/Models` استثناء معلَن؛ `DMOD-001`؛ حدّ فرض `RS-025`؛ تعميم `RS-002`/`RS-013`؛ موضعا اختبار الواجهة؛ `EVENT-`/`PERM-` | DRAFT |
